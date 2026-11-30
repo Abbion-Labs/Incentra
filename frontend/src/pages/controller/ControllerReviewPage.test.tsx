@@ -16,7 +16,7 @@ vi.mock('../../components/AppLayout', () => ({
 }));
 
 vi.mock('../../auth/AuthContext', () => ({
-  useAuth: () => ({ activeRole: 'CONTROLLER' }),
+  useAuth: () => ({ activeRole: 'CONTROLLER', user: { employeeId: 3 } }),
 }));
 
 // Ocena ponovo poslata posle vraćanja na doradu.
@@ -138,6 +138,17 @@ describe('ControllerReviewPage', () => {
         { version: 4, revisionComment: 'Dopuniti merila.' },
       ),
     );
+  });
+
+  it('only shows the evaluation to a controller it is not assigned to', async () => {
+    // Zaposleni je posle slanja dobio ocenjivača sa drugim kontrolorom.
+    renderReview({ ...evaluation, controllerEmployeeId: 9 });
+
+    expect(await screen.findByText('Ana Anić')).toBeTruthy();
+    expect(screen.queryByLabelText('controller.decisionComment')).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'controller.approveEvaluation' }),
+    ).toBeNull();
   });
 
   it('shows whether the conditions were met, like the evaluator does', async () => {

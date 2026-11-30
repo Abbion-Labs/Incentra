@@ -69,6 +69,33 @@ public class EvaluationReassignmentIntegrationTests
         (await this.AssignmentAsync(seed.ApprovedId)).Should().Be((TestEmployeeIds.Evaluator, TestEmployeeIds.Controller));
     }
 
+    [Fact]
+    public async Task EvaluationsLeftWithPreviousAssignees_CanBeReadButNotDecidedByTheCurrentOnes()
+    {
+        var seed = await this.SeedTakenOverAsync();
+        var evaluator = await this.CreateClientAsync(TestCredentials.EvaluatorEmail, TestCredentials.EvaluatorPassword);
+        var controller = await this.CreateClientAsync(TestCredentials.ControllerEmail, TestCredentials.ControllerPassword);
+
+        // The employee's evaluator now, and their controller, read what the previous pair wrote.
+        (await evaluator.GetAsync($"/api/evaluations/{seed.ApprovedId}")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await evaluator.GetAsync($"/api/evaluations/{seed.SubmittedId}")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await controller.GetAsync($"/api/evaluations/{seed.SubmittedId}")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // Deciding on it stays with the controller it is assigned to.
+        var approve = await controller.PostAsJsonAsync($"/api/evaluations/{seed.SubmittedId}/approve", new
+        {
+            version = 1,
+            controllerComment = (string?)null,
+        });
+        approve.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await approve.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error").GetString()
+            .Should().Be(ErrorCodes.ControllerOnlyOwnAssigned);
+
+        // An employee they took no part in stays out of reach.
+        (await evaluator.GetAsync($"/api/evaluations/{seed.UnrelatedId}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await controller.GetAsync($"/api/evaluations/{seed.UnrelatedId}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
     private static object EmployeeBody(Seed seed, long? evaluatorEmployeeId, int version) => new
     {
         version,
@@ -178,6 +205,64 @@ public class EvaluationReassignmentIntegrationTests
             approved.Id);
     }
 
+    /// <summary>
+    /// An employee the seeded evaluator took over from another evaluator and controller, who keep the approved and
+    /// the submitted evaluation; and an employee the seeded evaluator never had.
+    /// </summary>
+    private async Task<TakenOverSeed> SeedTakenOverAsync()
+    {
+        using var scope = this.fixture.Factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var orgUnit = await context.OrganizationUnits.FirstAsync();
+        var jobPosition = await context.JobPositions.FirstAsync();
+        var education = await context.EducationLevels.FirstAsync();
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+
+        Employee NewEmployee(string firstName, long? evaluatorId) => new()
+        {
+            FirstName = firstName,
+            LastName = suffix,
+            OrganizationUnitId = orgUnit.Id,
+            JobPositionId = jobPosition.Id,
+            EducationLevelId = education.Id,
+            EvaluatorEmployeeId = evaluatorId,
+            IsActive = true,
+        };
+
+        var previousEvaluator = NewEmployee("Maja", null);
+        var previousController = NewEmployee("Jelena", null);
+        context.Employees.AddRange(previousEvaluator, previousController);
+        await context.SaveChangesAsync();
+
+        var employee = NewEmployee("Branislav", TestEmployeeIds.Evaluator);
+        var unrelated = NewEmployee("Drugi", previousEvaluator.Id);
+        context.Employees.AddRange(employee, unrelated);
+        await context.SaveChangesAsync();
+
+        Evaluation NewEvaluation(long employeeId, byte quarter, EvaluationStatus status)
+        {
+            var evaluation = new Evaluation
+            {
+                EmployeeId = employeeId,
+                EvaluatorEmployeeId = previousEvaluator.Id,
+                ControllerEmployeeId = previousController.Id,
+                Year = Year,
+                Quarter = quarter,
+                Status = status,
+                Version = 1,
+            };
+            context.Evaluations.Add(evaluation);
+            return evaluation;
+        }
+
+        var approved = NewEvaluation(employee.Id, 1, EvaluationStatus.Approved);
+        var submitted = NewEvaluation(employee.Id, 2, EvaluationStatus.Submitted);
+        var unrelatedApproved = NewEvaluation(unrelated.Id, 1, EvaluationStatus.Approved);
+        await context.SaveChangesAsync();
+
+        return new TakenOverSeed(approved.Id, submitted.Id, unrelatedApproved.Id);
+    }
+
     private async Task<HttpClient> CreateClientAsync(string email, string password)
     {
         var client = this.fixture.Factory.CreateClient();
@@ -199,4 +284,6 @@ public class EvaluationReassignmentIntegrationTests
         long DraftId,
         long SubmittedId,
         long ApprovedId);
+
+    private sealed record TakenOverSeed(long ApprovedId, long SubmittedId, long UnrelatedId);
 }

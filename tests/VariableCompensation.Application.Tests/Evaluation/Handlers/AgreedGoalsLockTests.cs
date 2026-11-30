@@ -123,7 +123,7 @@ public class AgreedGoalsLockTests
     private static (FakeCurrentUserService UserService, EvaluationAccessService Access) Evaluator()
     {
         var userService = FakeCurrentUserService.AsEvaluator();
-        return (userService, new EvaluationAccessService(userService, new FakeCurrentEmployeeContext { EmployeeId = 2 }));
+        return (userService, TestAccessServices.Evaluation(userService, new FakeCurrentEmployeeContext { EmployeeId = 2 }));
     }
 
     private static Task<CSharpFunctionalExtensions.Result<VariableCompensation.Application.Evaluation.Models.EvaluationDetailResponse>> Save(
