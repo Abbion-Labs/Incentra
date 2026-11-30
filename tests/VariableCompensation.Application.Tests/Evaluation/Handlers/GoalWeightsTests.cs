@@ -102,7 +102,7 @@ public class GoalWeightsTests
             new FakeEvaluationLookupRepository(),
             new EvaluationScoringService(),
             userService,
-            new EvaluationAccessService(userService, new FakeCurrentEmployeeContext { EmployeeId = 2 }));
+            TestAccessServices.Evaluation(userService, new FakeCurrentEmployeeContext { EmployeeId = 2 }));
 
         return handler.Handle(new ReplaceEvaluationGoalsCommand(1, 1, goals), CancellationToken.None);
     }

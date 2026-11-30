@@ -1,6 +1,7 @@
 using CSharpFunctionalExtensions;
 using EvaluationEntity = VariableCompensation.Domain.Entities.Evaluation.Evaluation;
 using VariableCompensation.Application.Abstractions.Auth;
+using VariableCompensation.Application.Hr.Services;
 using VariableCompensation.Domain;
 using VariableCompensation.Domain.Enums;
 
@@ -10,11 +11,16 @@ public sealed class EvaluationAccessService
 {
     private readonly ICurrentUserService currentUserService;
     private readonly ICurrentEmployeeContext currentEmployeeContext;
+    private readonly EmployeeAccessService employeeAccessService;
 
-    public EvaluationAccessService(ICurrentUserService currentUserService, ICurrentEmployeeContext currentEmployeeContext)
+    public EvaluationAccessService(
+        ICurrentUserService currentUserService,
+        ICurrentEmployeeContext currentEmployeeContext,
+        EmployeeAccessService employeeAccessService)
     {
         this.currentUserService = currentUserService;
         this.currentEmployeeContext = currentEmployeeContext;
+        this.employeeAccessService = employeeAccessService;
     }
 
     /// <summary>
@@ -63,6 +69,15 @@ public sealed class EvaluationAccessService
         if (evaluation.EmployeeId == currentEmployeeId ||
             evaluation.EvaluatorEmployeeId == currentEmployeeId ||
             evaluation.ControllerEmployeeId == currentEmployeeId)
+        {
+            return Result.Success();
+        }
+
+        // Approved and submitted evaluations stay with the evaluator and controller who had them (see
+        // EvaluationReassignment). Whoever took the employee over sees all of them on the employee's page and
+        // may read them; working on them stays with the ones assigned.
+        if (evaluation.Employee is not null &&
+            (await this.employeeAccessService.EnsureCanViewAsync(evaluation.Employee, cancellationToken)).IsSuccess)
         {
             return Result.Success();
         }

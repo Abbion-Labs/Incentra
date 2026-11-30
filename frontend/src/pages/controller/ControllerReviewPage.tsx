@@ -38,11 +38,16 @@ export function ControllerReviewPage() {
     useState('');
   const [trainingEvaluatorComment, setTrainingEvaluatorComment] = useState('');
 
-  const { activeRole } = useAuth();
-  // Odlučuje samo kontrolor; admin ocenu samo gleda.
+  const { activeRole, user } = useAuth();
+  // Odlučuje samo kontrolor upisan na oceni. Admin i kontrolor koji je
+  // zaposlenog preuzeo posle slanja ocenu samo gledaju.
   const isAwaitingReview =
     evaluation?.status === 'Submitted' || evaluation?.status === 'UnderReview';
-  const canReview = activeRole === 'CONTROLLER' && isAwaitingReview;
+  const isAssignedController =
+    user?.employeeId != null &&
+    evaluation?.controllerEmployeeId === user.employeeId;
+  const canReview =
+    activeRole === 'CONTROLLER' && isAssignedController && isAwaitingReview;
   const incompleteRatings = evaluation
     ? detailHasIncompleteRatings(evaluation)
     : false;

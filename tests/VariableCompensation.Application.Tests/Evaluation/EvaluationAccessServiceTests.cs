@@ -1,22 +1,89 @@
 using FluentAssertions;
 using VariableCompensation.Application.Evaluation.Services;
 using VariableCompensation.Domain;
+using VariableCompensation.Domain.Entities.Hr;
 using VariableCompensation.Domain.Enums;
 using VariableCompensation.Testing.Common.Builders;
 using VariableCompensation.Testing.Common.Fakes;
+using EvaluationEntity = VariableCompensation.Domain.Entities.Evaluation.Evaluation;
 
 namespace VariableCompensation.Application.Tests.Evaluation;
 
 [Trait("Category", "Unit")]
 public class EvaluationAccessServiceTests
 {
+    private const long EmployeeId = 10;
+    private const long PreviousEvaluatorId = 4;
+    private const long PreviousControllerId = 5;
+    private const long CurrentEvaluatorId = 6;
+    private const long CurrentControllerId = 7;
+
     private readonly FakeCurrentUserService userService = new();
     private readonly FakeCurrentEmployeeContext employeeContext = new();
+    private readonly FakeEmployeeRepository employeeRepository = new();
+    private readonly FakeEvaluatorSettingsRepository evaluatorSettingsRepository = new();
     private readonly EvaluationAccessService service;
 
     public EvaluationAccessServiceTests()
     {
-        this.service = new EvaluationAccessService(this.userService, this.employeeContext);
+        this.service = TestAccessServices.Evaluation(
+            this.userService,
+            this.employeeContext,
+            this.employeeRepository,
+            this.evaluatorSettingsRepository);
+    }
+
+    [Fact]
+    public async Task EnsureCanViewAsync_EmployeesCurrentEvaluator_ReadsButCannotEditTheirPredecessorsEvaluation()
+    {
+        this.userService.Roles = [RoleCodes.Evaluator];
+        this.employeeContext.EmployeeId = CurrentEvaluatorId;
+        var evaluation = this.EvaluationLeftWithPreviousAssignees(EvaluationStatus.Approved);
+
+        var view = await this.service.EnsureCanViewAsync(evaluation, CancellationToken.None);
+        var edit = await this.service.EnsureCanEditDraftAsync(evaluation, CancellationToken.None);
+
+        view.IsSuccess.Should().BeTrue();
+        edit.Error.Should().Be(ErrorCodes.EvaluatorOnlyOwnAssigned);
+    }
+
+    [Fact]
+    public async Task EnsureCanViewAsync_ControllerOfTheCurrentEvaluator_ReadsButCannotReviewTheirPredecessorsEvaluation()
+    {
+        this.userService.Roles = [RoleCodes.Controller];
+        this.employeeContext.EmployeeId = CurrentControllerId;
+        var evaluation = this.EvaluationLeftWithPreviousAssignees(EvaluationStatus.Submitted);
+
+        var view = await this.service.EnsureCanViewAsync(evaluation, CancellationToken.None);
+        var review = await this.service.EnsureCanReviewAsync(evaluation, CancellationToken.None);
+
+        view.IsSuccess.Should().BeTrue();
+        review.Error.Should().Be(ErrorCodes.ControllerOnlyOwnAssigned);
+    }
+
+    [Fact]
+    public async Task EnsureCanViewAsync_EvaluatorOfSomeoneElse_Fails()
+    {
+        this.userService.Roles = [RoleCodes.Evaluator];
+        this.employeeContext.EmployeeId = 99;
+        var evaluation = this.EvaluationLeftWithPreviousAssignees(EvaluationStatus.Approved);
+
+        var result = await this.service.EnsureCanViewAsync(evaluation, CancellationToken.None);
+
+        result.Error.Should().Be(ErrorCodes.EvaluationAccessDenied);
+    }
+
+    [Fact]
+    public async Task EnsureCanViewAsync_CurrentEvaluatorInEmployeeSession_Fails()
+    {
+        // The session works in one role only: as an employee they read nobody else's evaluations.
+        this.userService.Roles = [RoleCodes.Employee];
+        this.employeeContext.EmployeeId = CurrentEvaluatorId;
+        var evaluation = this.EvaluationLeftWithPreviousAssignees(EvaluationStatus.Approved);
+
+        var result = await this.service.EnsureCanViewAsync(evaluation, CancellationToken.None);
+
+        result.Error.Should().Be(ErrorCodes.EvaluationAccessDenied);
     }
 
     [Fact]
@@ -194,5 +261,29 @@ public class EvaluationAccessServiceTests
         var filters = await this.service.ResolveListFiltersAsync(10, 2, 3, CancellationToken.None);
 
         filters.Should().Be(((long?)10, (long?)2, (long?)3));
+    }
+
+    /// <summary>
+    /// The employee has a new evaluator, who reports to a new controller; the evaluation stayed with the
+    /// previous pair.
+    /// </summary>
+    private EvaluationEntity EvaluationLeftWithPreviousAssignees(EvaluationStatus status)
+    {
+        var employee = new Employee { Id = EmployeeId, EvaluatorEmployeeId = CurrentEvaluatorId, IsActive = true };
+        this.employeeRepository.EmployeesById[EmployeeId] = employee;
+        this.evaluatorSettingsRepository.Store[CurrentEvaluatorId] = new EvaluatorSettings
+        {
+            EmployeeId = CurrentEvaluatorId,
+            ControllerEmployeeId = CurrentControllerId,
+        };
+
+        var evaluation = new EvaluationBuilder()
+            .WithEmployee(EmployeeId)
+            .WithEvaluator(PreviousEvaluatorId)
+            .WithController(PreviousControllerId)
+            .WithStatus(status)
+            .Build();
+        evaluation.Employee = employee;
+        return evaluation;
     }
 }

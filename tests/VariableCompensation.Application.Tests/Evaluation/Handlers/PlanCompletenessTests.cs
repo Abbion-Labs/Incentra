@@ -33,7 +33,7 @@ public class PlanCompletenessTests
             new FakeEvaluationLookupRepository(),
             new EvaluationScoringService(),
             userService,
-            new EvaluationAccessService(userService, new FakeCurrentEmployeeContext { EmployeeId = 2 }),
+            TestAccessServices.Evaluation(userService, new FakeCurrentEmployeeContext { EmployeeId = 2 }),
             new FakeEvaluationNotificationService(),
             NullLogger<SubmitEvaluationCommandHandler>.Instance);
 
@@ -93,7 +93,7 @@ public class PlanCompletenessTests
             new FakeEvaluationLookupRepository(),
             new EvaluationScoringService(),
             userService,
-            new EvaluationAccessService(userService, new FakeCurrentEmployeeContext { EmployeeId = 2 }));
+            TestAccessServices.Evaluation(userService, new FakeCurrentEmployeeContext { EmployeeId = 2 }));
 
         return handler.Handle(
             new SaveEvaluationPlanningDraftCommand(1, 1, DateTime.UtcNow, null, null, true, goals, conditions, criteria),

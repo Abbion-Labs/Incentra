@@ -30,7 +30,7 @@ public class SaveEvaluationRatingDraftCommandHandlerTests
             new FakeEvaluationLookupRepository(),
             new EvaluationScoringService(),
             userService,
-            new EvaluationAccessService(userService, employeeContext));
+            TestAccessServices.Evaluation(userService, employeeContext));
 
         var ratedGoalLevel = RatingLevelsFixture.RatedLevelId(4);
         var ratedMeasureLevel = RatingLevelsFixture.RatedLevelId(3);
@@ -80,7 +80,7 @@ public class SaveEvaluationRatingDraftCommandHandlerTests
             new FakeEvaluationLookupRepository(),
             new EvaluationScoringService(),
             userService,
-            new EvaluationAccessService(userService, employeeContext));
+            TestAccessServices.Evaluation(userService, employeeContext));
 
         var previousGoalRating = repository.Store[1].Goals.Single().RatingLevelId;
         var previousMeasureRating = repository.Store[1].Measures.Single().RatingLevelId;

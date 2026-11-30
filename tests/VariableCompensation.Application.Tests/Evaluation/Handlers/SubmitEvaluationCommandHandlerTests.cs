@@ -33,7 +33,7 @@ public class SubmitEvaluationCommandHandlerTests
             new FakeEvaluationLookupRepository(),
             new EvaluationScoringService(),
             userService,
-            new EvaluationAccessService(userService, employeeContext),
+            TestAccessServices.Evaluation(userService, employeeContext),
             new FakeEvaluationNotificationService(),
             NullLogger<SubmitEvaluationCommandHandler>.Instance);
 
@@ -64,7 +64,7 @@ public class SubmitEvaluationCommandHandlerTests
             new FakeEvaluationLookupRepository(),
             new EvaluationScoringService(),
             userService,
-            new EvaluationAccessService(userService, employeeContext),
+            TestAccessServices.Evaluation(userService, employeeContext),
             notifications,
             NullLogger<SubmitEvaluationCommandHandler>.Instance);
 
@@ -96,7 +96,7 @@ public class SubmitEvaluationCommandHandlerTests
             new FakeEvaluationLookupRepository(),
             new EvaluationScoringService(),
             userService,
-            new EvaluationAccessService(userService, employeeContext),
+            TestAccessServices.Evaluation(userService, employeeContext),
             new FakeEvaluationNotificationService(),
             NullLogger<SubmitEvaluationCommandHandler>.Instance);
 
@@ -124,7 +124,7 @@ public class SubmitEvaluationCommandHandlerTests
             new FakeEvaluationLookupRepository(),
             new EvaluationScoringService(),
             userService,
-            new EvaluationAccessService(userService, employeeContext),
+            TestAccessServices.Evaluation(userService, employeeContext),
             new FakeEvaluationNotificationService(),
             NullLogger<SubmitEvaluationCommandHandler>.Instance);
 
@@ -154,7 +154,7 @@ public class SubmitEvaluationCommandHandlerTests
             new FakeEvaluationLookupRepository(),
             new EvaluationScoringService(),
             userService,
-            new EvaluationAccessService(userService, employeeContext),
+            TestAccessServices.Evaluation(userService, employeeContext),
             new FakeEvaluationNotificationService(),
             NullLogger<SubmitEvaluationCommandHandler>.Instance);
 
@@ -183,7 +183,7 @@ public class SubmitEvaluationCommandHandlerTests
             new FakeEvaluationLookupRepository(),
             new EvaluationScoringService(),
             userService,
-            new EvaluationAccessService(userService, employeeContext),
+            TestAccessServices.Evaluation(userService, employeeContext),
             new FakeEvaluationNotificationService(),
             NullLogger<SubmitEvaluationCommandHandler>.Instance);
 

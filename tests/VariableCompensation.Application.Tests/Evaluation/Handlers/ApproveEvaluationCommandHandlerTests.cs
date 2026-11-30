@@ -29,7 +29,7 @@ public class ApproveEvaluationCommandHandlerTests
         var handler = new ApproveEvaluationCommandHandler(
             repository,
             userService,
-            new EvaluationAccessService(userService, employeeContext),
+            TestAccessServices.Evaluation(userService, employeeContext),
             new FakeEvaluationNotificationService(),
             NullLogger<ApproveEvaluationCommandHandler>.Instance);
 
@@ -57,7 +57,7 @@ public class ApproveEvaluationCommandHandlerTests
         var handler = new ApproveEvaluationCommandHandler(
             repository,
             userService,
-            new EvaluationAccessService(userService, employeeContext),
+            TestAccessServices.Evaluation(userService, employeeContext),
             new FakeEvaluationNotificationService(),
             NullLogger<ApproveEvaluationCommandHandler>.Instance);
 
@@ -85,7 +85,7 @@ public class ApproveEvaluationCommandHandlerTests
         var handler = new ApproveEvaluationCommandHandler(
             repository,
             userService,
-            new EvaluationAccessService(userService, employeeContext),
+            TestAccessServices.Evaluation(userService, employeeContext),
             new FakeEvaluationNotificationService(),
             NullLogger<ApproveEvaluationCommandHandler>.Instance);
 

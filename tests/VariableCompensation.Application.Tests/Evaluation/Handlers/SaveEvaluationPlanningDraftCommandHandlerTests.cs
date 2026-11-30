@@ -29,7 +29,7 @@ public class SaveEvaluationPlanningDraftCommandHandlerTests
             new FakeEvaluationLookupRepository(),
             new EvaluationScoringService(),
             userService,
-            new EvaluationAccessService(userService, employeeContext));
+            TestAccessServices.Evaluation(userService, employeeContext));
 
         var result = await handler.Handle(new SaveEvaluationPlanningDraftCommand(
             1,
@@ -76,7 +76,7 @@ public class SaveEvaluationPlanningDraftCommandHandlerTests
             new FakeEvaluationLookupRepository(),
             new EvaluationScoringService(),
             userService,
-            new EvaluationAccessService(userService, employeeContext));
+            TestAccessServices.Evaluation(userService, employeeContext));
 
         var result = await handler.Handle(new SaveEvaluationPlanningDraftCommand(
             1,

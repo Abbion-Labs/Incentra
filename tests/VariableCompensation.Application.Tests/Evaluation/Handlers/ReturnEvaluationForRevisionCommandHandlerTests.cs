@@ -29,7 +29,7 @@ public class ReturnEvaluationForRevisionCommandHandlerTests
             repository,
             new FakeEmployeeRepository(),
             userService,
-            new EvaluationAccessService(userService, employeeContext),
+            TestAccessServices.Evaluation(userService, employeeContext),
             new FakeEvaluationNotificationService(),
             NullLogger<ReturnEvaluationForRevisionCommandHandler>.Instance);
 
@@ -58,7 +58,7 @@ public class ReturnEvaluationForRevisionCommandHandlerTests
             repository,
             new FakeEmployeeRepository(),
             userService,
-            new EvaluationAccessService(userService, employeeContext),
+            TestAccessServices.Evaluation(userService, employeeContext),
             new FakeEvaluationNotificationService(),
             NullLogger<ReturnEvaluationForRevisionCommandHandler>.Instance);
 
@@ -129,7 +129,7 @@ public class ReturnEvaluationForRevisionCommandHandlerTests
             repository,
             employees,
             userService,
-            new EvaluationAccessService(userService, employeeContext),
+            TestAccessServices.Evaluation(userService, employeeContext),
             new FakeEvaluationNotificationService(),
             NullLogger<ReturnEvaluationForRevisionCommandHandler>.Instance);
     }
