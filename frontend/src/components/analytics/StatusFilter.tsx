@@ -11,8 +11,9 @@ interface StatusFilterProps {
 }
 
 /**
- * Izbor statusa ocena koje ulaze u poređenje: može ih biti više, a bar jedan
- * ostaje izabran, pa poslednji izabrani ne može da se isključi.
+ * Izbor statusa ocena izabrane godine koje ulaze u poređenje: može ih biti
+ * više, a bar jedan ostaje izabran, pa poslednji izabrani ne može da se
+ * isključi. Prošla godina uvek broji sve statuse.
  */
 export function StatusFilter({ selected, onChange }: StatusFilterProps) {
   const { formatMessage } = useIntl();

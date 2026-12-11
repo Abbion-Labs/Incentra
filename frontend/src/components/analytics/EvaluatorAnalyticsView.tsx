@@ -216,7 +216,7 @@ export function EvaluatorAnalyticsView({
           </header>
           <RatingShareComparisonChart
             ratings={analytics.ratingComparison}
-            statuses={comparisonStatuses}
+            thisYearStatuses={comparisonStatuses}
             previousYear={analytics.previousYear}
             year={analytics.year}
           />
