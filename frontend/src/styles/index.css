@@ -1695,7 +1695,8 @@ a.btn-secondary:hover {
     color var(--transition);
 }
 
-.rating-scale__option:hover:not(:disabled) {
+/* Hover samo na neizabranim: izabrana ocena zadržava belu cifru na boji. */
+.rating-scale__option:hover:not(:disabled):not(.is-selected) {
   border-color: var(--primary);
   color: var(--primary);
 }
@@ -1709,6 +1710,11 @@ a.btn-secondary:hover {
   border-color: var(--primary);
   background: var(--primary);
   color: #fff;
+}
+
+.rating-scale__option.is-selected:hover:not(:disabled) {
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
 }
 
 .rating-scale__option:disabled {
@@ -1789,6 +1795,13 @@ a.btn-secondary:hover {
 .rating-scale__option.conditions-choice__option.is-negative.is-selected {
   border-color: #b91c1c;
   background: #b91c1c;
+}
+
+.rating-scale__option.conditions-choice__option.is-negative.is-selected:hover:not(
+    :disabled
+  ) {
+  border-color: #991b1b;
+  background: #991b1b;
 }
 
 @container main (max-width: 640px) {
