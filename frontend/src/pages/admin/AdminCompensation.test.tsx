@@ -139,4 +139,91 @@ describe('AdminCompensation', () => {
       true,
     );
   });
+
+  describe('preview chart', () => {
+    const bars = () =>
+      Array.from(screen.getByRole('img').querySelectorAll('path')).map((bar) =>
+        bar.getAttribute('d'),
+      );
+
+    async function renderWithParameters() {
+      renderPage({
+        [paramsPath(1)]: [parameters(11, 1)],
+        '/api/compensation-parameters/11/calculation-status': draftStatus(11),
+      });
+      await screen.findByRole('img');
+    }
+
+    function setWeight(value: string) {
+      fireEvent.change(
+        screen.getByRole('spinbutton', {
+          name: /^admin\.compensation\.dependencyWeight/,
+        }),
+        { target: { value } },
+      );
+    }
+
+    it('shows the effect of the dependency weight only by salary', async () => {
+      await renderWithParameters();
+      const byRating = bars();
+      setWeight('0.5');
+      expect(bars()).toEqual(byRating);
+
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: 'admin.compensation.previewBySalary',
+        }),
+      );
+
+      expect(
+        screen.queryByRole('spinbutton', {
+          name: /^admin\.compensation\.referenceSalary/,
+        }),
+      ).toBeNull();
+      expect(screen.getByText('50.000')).toBeTruthy();
+      expect(screen.getByText('250.000')).toBeTruthy();
+      const halfWeight = bars();
+      setWeight('1');
+      expect(bars()).not.toEqual(halfWeight);
+    });
+
+    it('draws negative amounts below zero', async () => {
+      await renderWithParameters();
+      // Sa granicom 2 negativnu varijablu ima samo ocena 1.
+      fireEvent.change(
+        screen.getByRole('spinbutton', {
+          name: /^admin\.compensation\.acceptablePerformanceThreshold/,
+        }),
+        { target: { value: '2' } },
+      );
+      fireEvent.change(
+        screen.getByRole('combobox', {
+          name: /^admin\.compensation\.allowNegativeVariable/,
+        }),
+        { target: { value: '1' } },
+      );
+
+      expect(
+        Array.from(screen.getByRole('img').querySelectorAll('path')).map(
+          (bar) => bar.hasAttribute('transform'),
+        ),
+      ).toEqual([true, false, false, false, false]);
+      expect(screen.getByText('0')).toBeTruthy();
+    });
+
+    it('survives a currency that is still being typed', async () => {
+      await renderWithParameters();
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: 'admin.compensation.previewBySalary',
+        }),
+      );
+
+      fireEvent.change(screen.getByLabelText('common.currency'), {
+        target: { value: 'E' },
+      });
+
+      expect(bars()).toHaveLength(5);
+    });
+  });
 });

@@ -11,8 +11,15 @@ import {
   DEFAULT_COMPENSATION_PARAMS,
   DEFAULT_PREVIEW_PROFILE,
 } from './compensationFormDefaults';
-import { previewCompensationByRating } from './compensationPreview';
-import { CompensationRatingPreviewChart } from './components/CompensationRatingPreviewChart';
+import {
+  PREVIEW_EQUAL_SHARE,
+  previewCompensationByRating,
+  previewCompensationBySalary,
+} from './compensationPreview';
+import {
+  CompensationPreviewChart,
+  type CompensationPreviewBar,
+} from './components/CompensationPreviewChart';
 import { useToast } from '../../hooks';
 import { useIntl } from '../../i18n';
 import { formatNumber } from '../../utils/formatLocale';
@@ -33,6 +40,9 @@ interface CompensationParamsForm {
 interface PreviewProfileForm {
   referenceSalary: string;
 }
+
+/** Ocena menja iznos pri istoj zaradi, a ponder zavisnosti pri istoj oceni. */
+type PreviewView = 'rating' | 'salary';
 
 function paramsToForm(params: CompensationParameters): CompensationParamsForm {
   return {
@@ -57,6 +67,7 @@ export function AdminCompensation() {
   const [previewProfile, setPreviewProfile] = useState<PreviewProfileForm>({
     ...DEFAULT_PREVIEW_PROFILE,
   });
+  const [previewView, setPreviewView] = useState<PreviewView>('rating');
   const [existingId, setExistingId] = useState<number | null>(null);
   // Verzija parametara sa kojom je forma učitana; šalje se uz izmenu.
   const [existingVersion, setExistingVersion] = useState<number | null>(null);
@@ -148,18 +159,33 @@ export function AdminCompensation() {
     }
   }, [organizationUnitId, year, loadParameters]);
 
-  const previewPoints = useMemo(() => {
+  const previewCurrency = form.currency || 'RSD';
+  const previewsSalary = previewView === 'salary';
+
+  const previewBars = useMemo((): CompensationPreviewBar[] => {
+    const dependencyWeight = Number(form.dependencyWeight);
+    if (!Number.isFinite(dependencyWeight) || dependencyWeight <= 0) return [];
+
+    if (previewsSalary) {
+      return previewCompensationBySalary(dependencyWeight).map((point) => ({
+        label: formatNumber(point.salary),
+        tooltipTitle: formatMessage(
+          { id: 'charts.salaryTooltip' },
+          { salary: `${formatNumber(point.salary)} ${previewCurrency}` },
+        ),
+        monthlyVariable: point.monthlyVariable,
+        annualVariable: point.annualVariable,
+      }));
+    }
+
     const acceptablePerformanceRating = Number(
       form.acceptablePerformanceRating,
     );
-    const dependencyWeight = Number(form.dependencyWeight);
     const exponent = Number(form.exponent);
     const referenceSalary = Number(previewProfile.referenceSalary);
 
     if (
       !Number.isFinite(acceptablePerformanceRating) ||
-      !Number.isFinite(dependencyWeight) ||
-      dependencyWeight <= 0 ||
       !Number.isFinite(exponent) ||
       exponent <= 0 ||
       !Number.isFinite(referenceSalary) ||
@@ -174,8 +200,17 @@ export function AdminCompensation() {
       exponent,
       allowNegativeVariable: form.allowNegativeVariable,
       referenceSalary,
-    });
-  }, [form, previewProfile]);
+    }).map((point) => ({
+      label: String(point.rating),
+      tooltipTitle: formatMessage(
+        { id: 'charts.ratingTooltip' },
+        { rating: point.rating },
+      ),
+      monthlyVariable: point.monthlyVariable,
+      annualVariable: point.annualVariable,
+      muted: point.rating < acceptablePerformanceRating,
+    }));
+  }, [form, previewProfile, previewsSalary, previewCurrency, formatMessage]);
 
   function updateField<K extends keyof CompensationParamsForm>(
     key: K,
@@ -333,6 +368,31 @@ export function AdminCompensation() {
     </div>
   );
 
+  const previewSwitch = (
+    <div
+      className="view-switch"
+      role="group"
+      aria-label={formatMessage({ id: 'admin.compensation.previewView' })}
+    >
+      {(['rating', 'salary'] as const).map((view) => (
+        <button
+          key={view}
+          type="button"
+          className={`view-switch__btn${previewView === view ? ' is-active' : ''}`}
+          aria-pressed={previewView === view}
+          onClick={() => setPreviewView(view)}
+        >
+          {formatMessage({
+            id:
+              view === 'rating'
+                ? 'admin.compensation.previewByRating'
+                : 'admin.compensation.previewBySalary',
+          })}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <div className="compensation-params">
       <div className="compensation-params__layout">
@@ -360,14 +420,7 @@ export function AdminCompensation() {
                   value={form.monetaryPool}
                   onChange={(e) => updateField('monetaryPool', e.target.value)}
                   required
-                  aria-describedby="comp-pool-formatted"
                 />
-                {/* Veliki iznos bez razdvajanja hiljada se lako pogrešno pročita. */}
-                {Number(form.monetaryPool) > 0 && (
-                  <p id="comp-pool-formatted" className="form-hint">
-                    {formatNumber(Number(form.monetaryPool))} {form.currency}
-                  </p>
-                )}
               </div>
 
               <div className="form-row">
@@ -517,39 +570,63 @@ export function AdminCompensation() {
 
         <FormSection
           title={formatMessage({ id: 'admin.compensation.previewTitle' })}
-          titleHint={formatMessage({ id: 'admin.compensation.previewHint' })}
+          titleHint={formatMessage({
+            id: previewsSalary
+              ? 'admin.compensation.previewBySalaryHint'
+              : 'admin.compensation.previewHint',
+          })}
+          actions={previewSwitch}
           className="compensation-params__chart"
         >
           <div className="compensation-preview-settings">
-            <div className="compensation-preview-settings__grid">
-              <div className="form-row">
-                <FormLabelWithHint
-                  htmlFor="comp-reference-salary"
-                  hint={formatMessage({
-                    id: COMPENSATION_FIELD_HINT_KEYS.referenceSalary as never,
-                  })}
-                >
-                  {formatMessage({ id: 'admin.compensation.referenceSalary' })}
-                </FormLabelWithHint>
-                <input
-                  id="comp-reference-salary"
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={previewProfile.referenceSalary}
-                  onChange={(e) =>
-                    updatePreviewField('referenceSalary', e.target.value)
-                  }
-                />
+            {previewsSalary ? (
+              <ul className="chart-legend">
+                <li>
+                  <span
+                    className="chart-legend__line chart-legend__line--dashed"
+                    aria-hidden
+                  />
+                  {formatMessage(
+                    { id: 'admin.compensation.previewEqualShare' },
+                    {
+                      amount: `${formatNumber(PREVIEW_EQUAL_SHARE)} ${previewCurrency}`,
+                    },
+                  )}
+                </li>
+              </ul>
+            ) : (
+              <div className="compensation-preview-settings__grid">
+                <div className="form-row">
+                  <FormLabelWithHint
+                    htmlFor="comp-reference-salary"
+                    hint={formatMessage({
+                      id: COMPENSATION_FIELD_HINT_KEYS.referenceSalary as never,
+                    })}
+                  >
+                    {formatMessage({
+                      id: 'admin.compensation.referenceSalary',
+                    })}
+                  </FormLabelWithHint>
+                  <input
+                    id="comp-reference-salary"
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={previewProfile.referenceSalary}
+                    onChange={(e) =>
+                      updatePreviewField('referenceSalary', e.target.value)
+                    }
+                  />
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {loading ? (
             <div className="empty">
               {formatMessage({ id: 'common.loading' })}
             </div>
-          ) : previewPoints.length === 0 ? (
+          ) : previewBars.length === 0 ? (
             <div className="analytics-chart analytics-chart--empty">
               <p>
                 {formatMessage({
@@ -558,14 +635,20 @@ export function AdminCompensation() {
               </p>
             </div>
           ) : (
-            <CompensationRatingPreviewChart
-              points={previewPoints}
-              currency={form.currency || 'RSD'}
-              acceptablePerformanceRating={
-                Number(form.acceptablePerformanceRating) || 2.5
+            <CompensationPreviewChart
+              bars={previewBars}
+              currency={previewCurrency}
+              ariaLabel={formatMessage({
+                id: previewsSalary
+                  ? 'charts.compensationPreviewBySalaryAria'
+                  : 'charts.compensationPreviewAria',
+              })}
+              axisTitle={
+                previewsSalary
+                  ? formatMessage({ id: 'charts.monthlySalary' })
+                  : undefined
               }
-              variant="panel"
-              hideFooter
+              reference={previewsSalary ? PREVIEW_EQUAL_SHARE : undefined}
             />
           )}
         </FormSection>
