@@ -1,30 +1,43 @@
 import { useMemo, useState } from 'react';
-import type { CompensationPreviewPoint } from '../compensationPreview';
 import { ChartTooltip } from '../../../components/charts/ChartTooltip';
 import { CHART, barPath } from '../../../components/charts/chartTheme';
 import { useIntl } from '../../../i18n';
-import { formatAmount, formatNumber } from '../../../utils/formatLocale';
+import { formatNumber } from '../../../utils/formatLocale';
 
-interface CompensationRatingPreviewChartProps {
-  points: CompensationPreviewPoint[];
+export interface CompensationPreviewBar {
+  /** Oznaka ispod stupca (ocena ili zarada). */
+  label: string;
+  tooltipTitle: string;
+  monthlyVariable: number;
+  annualVariable: number;
+  /** Ispod praga prihvatljivog učinka nema varijabile: sivo umesto plavog. */
+  muted?: boolean;
+}
+
+interface CompensationPreviewChartProps {
+  bars: CompensationPreviewBar[];
   currency: string;
-  acceptablePerformanceRating: number;
-  /** U panelu pored forme — kompaktniji prikaz koji popunjava visinu */
-  variant?: 'default' | 'panel';
-  hideFooter?: boolean;
+  ariaLabel: string;
+  /** Naziv vodoravne ose. */
+  axisTitle?: string;
+  /** Vrednost sa kojom se stupci porede: isprekidana linija. */
+  reference?: number;
 }
 
 /** Tooltip ne sme da izađe iznad okvira grafikona. */
 const TOOLTIP_MIN_Y = 84;
-const BELOW_THRESHOLD_COLOR = '#cbd5e1';
+const MUTED_COLOR = '#cbd5e1';
+/** Stubac sa vrednošću nula ostaje vidljiv kao tanka crta. */
+const ZERO_BAR_HEIGHT = 2;
 
 /** Naziv ide posle vrednosti u tooltipu, pa mu dvotačka ne treba. */
 function withoutColon(label: string): string {
   return label.replace(/:\s*$/, '');
 }
 
+/** Valuta se uzima iz forme i dok se kuca, a formatAmount prima samo ispravan kod. */
 function formatMoney(value: number, currency: string): string {
-  return formatAmount(value, currency, 0);
+  return `${formatNumber(value, 0)} ${currency}`;
 }
 
 function formatAxisMoney(value: number): string {
@@ -55,7 +68,7 @@ function stepForAxis(range: number, segments: number): number {
   return step;
 }
 
-/** Uvek tačno 5 vrednosti na vertikalnoj osi */
+/** Bez negativnih vrednosti uvek tačno 5 oznaka; inače je nula jedna od njih. */
 function buildNiceAxisScale(
   minValue: number,
   maxValue: number,
@@ -67,26 +80,28 @@ function buildNiceAxisScale(
   const tickCount = 5;
   const segments = tickCount - 1;
   const safeMax = Math.max(maxValue, 1);
-  const axisMin =
-    minValue < 0 ? -stepForAxis(Math.abs(minValue), segments) * segments : 0;
-  const step = stepForAxis(safeMax - axisMin, segments);
-  const axisMax = axisMin + step * segments;
+  const step = stepForAxis(safeMax - Math.min(minValue, 0), segments);
+  // Bez tolerancije bi 100.000,0000001 dodalo praznu podelu na vrh ose.
+  const steps = (value: number) => Math.ceil(value / step - 1e-6);
+  const below = minValue < 0 ? steps(-minValue) : 0;
+  const above = minValue < 0 ? steps(safeMax) : segments;
 
   const ticks = Array.from(
-    { length: tickCount },
-    (_, index) => axisMin + step * index,
+    { length: below + above + 1 },
+    (_, index) => (index - below) * step,
   );
 
-  return { axisMin, axisMax, ticks };
+  return { axisMin: -below * step, axisMax: above * step, ticks };
 }
 
-export function CompensationRatingPreviewChart({
-  points,
+/** Primer raspodele u panelu pored forme, po oceni ili po zaradi. */
+export function CompensationPreviewChart({
+  bars,
   currency,
-  acceptablePerformanceRating,
-  variant = 'default',
-  hideFooter = false,
-}: CompensationRatingPreviewChartProps) {
+  ariaLabel,
+  axisTitle,
+  reference,
+}: CompensationPreviewChartProps) {
   const { formatMessage } = useIntl();
   const [hover, setHover] = useState<{
     index: number;
@@ -95,43 +110,32 @@ export function CompensationRatingPreviewChart({
     wrapWidth: number;
   } | null>(null);
 
-  const isPanel = variant === 'panel';
-
-  // Ispod praga prihvatljivog učinka nema varijabile: sivo; iznad: brend plava.
-  const barColor = (rating: number) =>
-    rating < acceptablePerformanceRating
-      ? BELOW_THRESHOLD_COLOR
-      : CHART.primary;
-
-  const dataMax = useMemo(
-    () => Math.max(...points.map((point) => point.monthlyVariable), 0),
-    [points],
-  );
-
-  const dataMin = useMemo(
-    () => Math.min(...points.map((point) => point.monthlyVariable), 0),
-    [points],
-  );
+  const barColor = (bar: CompensationPreviewBar) =>
+    bar.muted ? MUTED_COLOR : CHART.primary;
 
   const {
     axisMin,
     axisMax,
     ticks: axisTicks,
-  } = useMemo(
-    () => buildNiceAxisScale(dataMin, Math.max(dataMax, 1)),
-    [dataMin, dataMax],
-  );
+  } = useMemo(() => {
+    const values = bars.map((bar) => bar.monthlyVariable);
+    return buildNiceAxisScale(
+      Math.min(...values, 0),
+      Math.max(...values, reference ?? 0),
+    );
+  }, [bars, reference]);
 
   const axisRange = Math.max(axisMax - axisMin, 1);
-  const width = isPanel ? 520 : 720;
-  const height = isPanel ? 300 : 320;
-  const padding = isPanel
-    ? { top: 20, right: 16, bottom: 48, left: 88 }
-    : { top: 24, right: 16, bottom: 56, left: 96 };
+  const width = 520;
+  const height = 300;
+  const padding = { top: 20, right: 16, bottom: 48, left: 88 };
   const chartWidth = width - padding.left - padding.right;
   const chartHeight = height - padding.top - padding.bottom;
-  const groupWidth = chartWidth / points.length;
-  const barWidth = Math.min(isPanel ? 40 : 48, groupWidth * 0.55);
+  const groupWidth = chartWidth / bars.length;
+  const barWidth = Math.min(40, groupWidth * 0.55);
+  const yFor = (value: number) =>
+    padding.top + chartHeight - ((value - axisMin) / axisRange) * chartHeight;
+  const zeroY = yFor(0);
 
   function showTooltip(event: React.MouseEvent<SVGRectElement>, index: number) {
     const wrap = event.currentTarget.closest('.analytics-chart__canvas-wrap');
@@ -145,29 +149,24 @@ export function CompensationRatingPreviewChart({
     });
   }
 
-  const hovered = hover ? points[hover.index] : null;
+  const hovered = hover ? bars[hover.index] : null;
 
   return (
-    <div
-      className={`analytics-chart${isPanel ? ' analytics-chart--panel' : ''}`}
-    >
+    <div className="analytics-chart analytics-chart--panel">
       <div className="analytics-chart__canvas-wrap">
         {hover && hovered && (
           <ChartTooltip
-            title={formatMessage(
-              { id: 'charts.ratingTooltip' },
-              { rating: hovered.rating },
-            )}
+            title={hovered.tooltipTitle}
             rows={[
               {
                 label: withoutColon(formatMessage({ id: 'charts.monthly' })),
                 value: formatMoney(hovered.monthlyVariable, currency),
-                color: barColor(hovered.rating),
+                color: barColor(hovered),
               },
               {
                 label: withoutColon(formatMessage({ id: 'charts.annual' })),
                 value: formatMoney(hovered.annualVariable, currency),
-                color: barColor(hovered.rating),
+                color: barColor(hovered),
               },
             ]}
             x={hover.x}
@@ -181,7 +180,7 @@ export function CompensationRatingPreviewChart({
           className="analytics-chart__svg"
           preserveAspectRatio="xMinYMid meet"
           role="img"
-          aria-label={formatMessage({ id: 'charts.compensationPreviewAria' })}
+          aria-label={ariaLabel}
         >
           <text
             x={12}
@@ -194,10 +193,7 @@ export function CompensationRatingPreviewChart({
           </text>
 
           {axisTicks.map((value) => {
-            const y =
-              padding.top +
-              chartHeight -
-              ((value - axisMin) / axisRange) * chartHeight;
+            const y = yFor(value);
             return (
               <g key={value}>
                 <line
@@ -221,26 +217,23 @@ export function CompensationRatingPreviewChart({
 
           <line
             x1={padding.left}
-            y1={padding.top + chartHeight}
+            y1={zeroY}
             x2={width - padding.right}
-            y2={padding.top + chartHeight}
+            y2={zeroY}
             stroke={CHART.axisText}
             strokeOpacity={0.4}
           />
 
-          {points.map((point, index) => {
-            const normalized = (point.monthlyVariable - axisMin) / axisRange;
-            const barHeight = Math.max(normalized * chartHeight, 0);
+          {bars.map((bar, index) => {
             const x =
               padding.left + index * groupWidth + (groupWidth - barWidth) / 2;
-            const belowThreshold = point.rating < acceptablePerformanceRating;
-            const visibleHeight = Math.max(
-              barHeight,
-              belowThreshold && point.monthlyVariable === 0 ? 2 : 0,
+            const barHeight = Math.max(
+              Math.abs(yFor(bar.monthlyVariable) - zeroY),
+              ZERO_BAR_HEIGHT,
             );
 
             return (
-              <g key={point.rating}>
+              <g key={bar.label}>
                 {hover?.index === index && (
                   <rect
                     x={padding.left + index * groupWidth + 4}
@@ -251,17 +244,16 @@ export function CompensationRatingPreviewChart({
                     fill={CHART.highlight}
                   />
                 )}
-                {visibleHeight > 0 && (
-                  <path
-                    d={barPath(
-                      x,
-                      padding.top + chartHeight - visibleHeight,
-                      barWidth,
-                      visibleHeight,
-                    )}
-                    fill={barColor(point.rating)}
-                  />
-                )}
+                <path
+                  d={barPath(x, zeroY - barHeight, barWidth, barHeight)}
+                  // Negativna vrednost je isti stubac, preslikan ispod nule.
+                  transform={
+                    bar.monthlyVariable < 0
+                      ? `matrix(1 0 0 -1 0 ${2 * zeroY})`
+                      : undefined
+                  }
+                  fill={barColor(bar)}
+                />
                 <rect
                   x={padding.left + index * groupWidth}
                   y={padding.top}
@@ -277,24 +269,37 @@ export function CompensationRatingPreviewChart({
                   textAnchor="middle"
                   className="chart-category-text"
                 >
-                  {point.rating}
+                  {bar.label}
                 </text>
               </g>
             );
           })}
+
+          {reference !== undefined && (
+            <line
+              x1={padding.left}
+              y1={yFor(reference)}
+              x2={width - padding.right}
+              y2={yFor(reference)}
+              stroke={CHART.marker}
+              strokeWidth={1.5}
+              strokeDasharray="5 4"
+              pointerEvents="none"
+            />
+          )}
+
+          {axisTitle && (
+            <text
+              x={padding.left + chartWidth / 2}
+              y={height - 6}
+              textAnchor="middle"
+              className="chart-axis-text"
+            >
+              {axisTitle}
+            </text>
+          )}
         </svg>
       </div>
-
-      {!hideFooter && (
-        <div className="analytics-chart__footer">
-          <p className="card__hint" style={{ margin: 0 }}>
-            {formatMessage(
-              { id: 'charts.compensationPreviewHint' },
-              { threshold: acceptablePerformanceRating },
-            )}
-          </p>
-        </div>
-      )}
     </div>
   );
 }

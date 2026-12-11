@@ -582,6 +582,43 @@ textarea {
   box-shadow: var(--shadow-xs);
 }
 
+/* Izbor prikaza u zaglavlju kartice; isti izgled kao izbor jezika. */
+.view-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+}
+
+.view-switch__btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1;
+  padding: 0.45rem 0.7rem;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    color var(--transition),
+    background var(--transition),
+    box-shadow var(--transition);
+}
+
+.view-switch__btn:hover {
+  color: var(--text);
+}
+
+.view-switch__btn.is-active {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: var(--shadow-xs);
+}
+
 .topbar-user__avatar {
   box-shadow: 0 0 0 2px var(--surface);
 }
@@ -5250,7 +5287,11 @@ input[type='search']::-webkit-search-cancel-button {
   z-index: 1000;
 }
 
+/* Visina polja za referentnu zaradu, da kartica ne skače pri promeni prikaza. */
 .compensation-preview-settings {
+  display: grid;
+  align-items: center;
+  min-height: 4.15rem;
   margin-bottom: 0.75rem;
   flex-shrink: 0;
 }
@@ -6566,6 +6607,13 @@ input[type='search']::-webkit-search-cancel-button {
   height: 2px;
   flex-shrink: 0;
   border-radius: 2px;
+}
+
+.chart-legend__line--dashed {
+  width: 1.4rem;
+  height: 0;
+  border-top: 2px dashed #0f172a;
+  border-radius: 0;
 }
 
 .chart-stats {
