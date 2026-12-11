@@ -5,7 +5,7 @@ import type {
 
 /**
  * Statusi ocena koji mogu da uđu u poređenje raspodele; podrazumevano su
- * izabrani svi. Nacrti ne ulaze.
+ * izabrani svi. Nacrti ne ulaze. Prošla godina uvek broji sve ove statuse.
  */
 export const COMPARISON_STATUSES = [
   'Submitted',
@@ -22,7 +22,7 @@ export interface RatingShareRow {
   name: string;
   previousYearCount: number;
   thisYearCount: number;
-  /** Udeo među ocenama izabranih statusa prošle godine, u procentima. */
+  /** Udeo među ocenama svih statusa prošle godine, u procentima. */
   previousYearPercentage: number;
   /** Udeo među ocenama izabranih statusa ove godine, u procentima. */
   thisYearPercentage: number;
@@ -51,19 +51,20 @@ function share(count: number, total: number): number {
 }
 
 /**
- * Udeo svake opisne ocene među ocenama izabranih statusa, posebno za svaku
- * godinu. Procenti, a ne brojevi, jer godine nemaju isti broj ocena (manje
- * kvartala do sada, više ili manje ljudi). Računa se ovde, iz brojeva po
- * statusu, da promena filtera ne traži novi zahtev.
+ * Udeo svake opisne ocene, posebno za svaku godinu. Filter po statusu važi
+ * samo za izabranu godinu; prošla godina uvek broji ocene svih statusa, pa
+ * ostaje ista mera kojom se poredi. Procenti, a ne brojevi, jer godine nemaju
+ * isti broj ocena (manje kvartala do sada, više ili manje ljudi). Računa se
+ * ovde, iz brojeva po statusu, da promena filtera ne traži novi zahtev.
  */
 export function buildRatingShares(
   items: DescriptiveRatingComparisonItem[],
-  statuses: readonly string[],
+  thisYearStatuses: readonly string[],
 ): RatingShares {
   const counted = items.map((item) => ({
     item,
-    previous: countOf(item.previousYearCountsByStatus, statuses),
-    current: countOf(item.thisYearCountsByStatus, statuses),
+    previous: countOf(item.previousYearCountsByStatus, COMPARISON_STATUSES),
+    current: countOf(item.thisYearCountsByStatus, thisYearStatuses),
   }));
   const previousTotal = counted.reduce((sum, row) => sum + row.previous, 0);
   const currentTotal = counted.reduce((sum, row) => sum + row.current, 0);

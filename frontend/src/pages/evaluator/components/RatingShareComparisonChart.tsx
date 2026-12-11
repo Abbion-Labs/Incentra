@@ -18,8 +18,8 @@ import {
 
 interface RatingShareComparisonChartProps {
   ratings: DescriptiveRatingComparisonItem[];
-  /** Statusi ocena koje ulaze u poređenje. */
-  statuses: readonly string[];
+  /** Statusi ocena izabrane godine koje ulaze u poređenje. */
+  thisYearStatuses: readonly string[];
   previousYear: number;
   year: number;
 }
@@ -67,7 +67,7 @@ interface HoverState {
  */
 export function RatingShareComparisonChart({
   ratings,
-  statuses,
+  thisYearStatuses,
   previousYear,
   year,
 }: RatingShareComparisonChartProps) {
@@ -79,7 +79,10 @@ export function RatingShareComparisonChart({
     rows: items,
     previousTotal,
     currentTotal,
-  } = useMemo(() => buildRatingShares(ratings, statuses), [ratings, statuses]);
+  } = useMemo(
+    () => buildRatingShares(ratings, thisYearStatuses),
+    [ratings, thisYearStatuses],
+  );
 
   const { maxValue, yTicks } = useMemo(() => {
     const peak = items.reduce(
