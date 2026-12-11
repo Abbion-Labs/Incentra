@@ -113,7 +113,6 @@ public sealed class GetEvaluatorAnalyticsQueryHandler
             cancellationToken);
 
         var ratedThisYear = thisYearCounts.Sum(x => x.Count);
-        var ratedPreviousYear = previousYearCounts.Sum(x => x.Count);
         var recommendedShareByCode = await this.descriptiveRatingRepository.GetRecommendedShareByCodeAsync(cancellationToken);
         var recommendedPercentages = BuildRecommendedPercentages(thisYearCounts, recommendedShareByCode);
 
@@ -129,25 +128,18 @@ public sealed class GetEvaluatorAnalyticsQueryHandler
             })
             .ToList();
 
-        // Shares rather than counts: the years differ in how many evaluations were rated (fewer quarters so far,
-        // more or fewer people), and only shares set both years against the recommended distribution.
+        // Counts by status: the chart compares the shares of the statuses the user picks, worked out in the browser.
         var previousLookup = previousYearCounts.ToDictionary(x => x.DescriptiveRatingId);
         var comparison = thisYearCounts
-            .Select(row =>
+            .Select(row => new DescriptiveRatingComparisonItem
             {
-                var previousCount = previousLookup.GetValueOrDefault(row.DescriptiveRatingId)?.Count ?? 0;
-                return new DescriptiveRatingComparisonItem
-                {
-                    DescriptiveRatingId = row.DescriptiveRatingId,
-                    Code = row.Code,
-                    Name = row.Name,
-                    PreviousYearCount = previousCount,
-                    PreviousYearPercentage = Percentage(previousCount, ratedPreviousYear),
-                    ThisYearCount = row.Count,
-                    ThisYearPercentage = Percentage(row.Count, ratedThisYear),
-                    RecommendedPercentage = recommendedPercentages.GetValueOrDefault(row.DescriptiveRatingId),
-                    SortOrder = row.SortOrder,
-                };
+                DescriptiveRatingId = row.DescriptiveRatingId,
+                Code = row.Code,
+                Name = row.Name,
+                PreviousYearCountsByStatus = ToStatusCounts(previousLookup.GetValueOrDefault(row.DescriptiveRatingId)),
+                ThisYearCountsByStatus = ToStatusCounts(row),
+                RecommendedPercentage = recommendedPercentages.GetValueOrDefault(row.DescriptiveRatingId),
+                SortOrder = row.SortOrder,
             })
             .ToList();
 
@@ -202,6 +194,14 @@ public sealed class GetEvaluatorAnalyticsQueryHandler
                 ? Math.Round(recommendedShareByCode.GetValueOrDefault(r.Code, 0m) / shareTotal * 100m, 1)
                 : 0m);
     }
+
+    private static IReadOnlyList<EvaluationStatusCountItem> ToStatusCounts(DescriptiveRatingCountRow? row) =>
+        row is null
+            ? []
+            : row.CountByStatus
+                .OrderBy(x => x.Key)
+                .Select(x => new EvaluationStatusCountItem { Status = x.Key.ToString(), Count = x.Value })
+                .ToList();
 
     private static decimal Percentage(int count, int total) =>
         total > 0 ? Math.Round((decimal)count / total * 100m, 1) : 0m;

@@ -4422,6 +4422,72 @@ input[type='search']::-webkit-search-cancel-button {
   margin: 0;
 }
 
+.analytics-panel__header--with-filter {
+  flex-wrap: wrap;
+  row-gap: 0.6rem;
+}
+
+.analytics-panel__header--with-filter .status-filter {
+  margin-left: auto;
+}
+
+/* Filter statusa: dugmad koja se uključuju i isključuju, više njih odjednom. */
+.status-filter {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.status-filter__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.7rem 0.3rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.status-filter__btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.status-filter__btn.is-active {
+  border-color: var(--primary-soft-strong);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.status-filter__btn:disabled {
+  cursor: default;
+}
+
+.status-filter__btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.status-filter__check {
+  display: inline-flex;
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.status-filter__check svg {
+  width: 100%;
+  height: 100%;
+}
+
 .analytics-panel .card__hint {
   font-size: var(--text-sm);
 }

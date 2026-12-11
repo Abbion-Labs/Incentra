@@ -44,20 +44,26 @@ public sealed class DescriptiveRatingComparisonItem
 
     public string Name { get; init; } = string.Empty;
 
-    public int PreviousYearCount { get; init; }
+    /// <summary>
+    /// The previous year's evaluations with this rating, by status. The chart adds up the statuses the user picks
+    /// and works out the shares from them, so changing the pick needs no new request.
+    /// </summary>
+    public IReadOnlyList<EvaluationStatusCountItem> PreviousYearCountsByStatus { get; init; } = [];
 
-    /// <summary>Share of the previous year's rated evaluations, in percent.</summary>
-    public decimal PreviousYearPercentage { get; init; }
-
-    public int ThisYearCount { get; init; }
-
-    /// <summary>Share of this year's rated evaluations, in percent.</summary>
-    public decimal ThisYearPercentage { get; init; }
+    /// <summary>This year's evaluations with this rating, by status.</summary>
+    public IReadOnlyList<EvaluationStatusCountItem> ThisYearCountsByStatus { get; init; } = [];
 
     /// <summary>Recommended share of this rating, in percent; the same for both years.</summary>
     public decimal RecommendedPercentage { get; init; }
 
     public int SortOrder { get; init; }
+}
+
+public sealed class EvaluationStatusCountItem
+{
+    public string Status { get; init; } = string.Empty;
+
+    public int Count { get; init; }
 }
 
 public sealed class OverallStatsComparison

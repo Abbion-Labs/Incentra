@@ -1,3 +1,5 @@
+using VariableCompensation.Domain.Enums;
+
 namespace VariableCompensation.Application.Abstractions.Persistence;
 
 public interface IAnalyticsRepository
@@ -15,9 +17,16 @@ public interface IAnalyticsRepository
         CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// The evaluations of one year that got a descriptive rating, counted by status; statuses without any evaluation
+/// are left out.
+/// </summary>
 public sealed record DescriptiveRatingCountRow(
     long DescriptiveRatingId,
     string Code,
     string Name,
     int SortOrder,
-    int Count);
+    IReadOnlyDictionary<EvaluationStatus, int> CountByStatus)
+{
+    public int Count => this.CountByStatus.Values.Sum();
+}

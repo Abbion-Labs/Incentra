@@ -35,11 +35,15 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
                 e.Year == year &&
                 e.DescriptiveRatingId != null &&
                 e.Status != EvaluationStatus.Draft)
-            .GroupBy(e => e.DescriptiveRatingId)
-            .Select(g => new { DescriptiveRatingId = g.Key!.Value, Count = g.Count() })
+            .GroupBy(e => new { e.DescriptiveRatingId, e.Status })
+            .Select(g => new { DescriptiveRatingId = g.Key.DescriptiveRatingId!.Value, g.Key.Status, Count = g.Count() })
             .ToListAsync(cancellationToken);
 
-        var countLookup = counts.ToDictionary(x => x.DescriptiveRatingId, x => x.Count);
+        var countsByRating = counts
+            .GroupBy(x => x.DescriptiveRatingId)
+            .ToDictionary(
+                g => g.Key,
+                g => (IReadOnlyDictionary<EvaluationStatus, int>)g.ToDictionary(x => x.Status, x => x.Count));
 
         return ratings
             .Select(r => new DescriptiveRatingCountRow(
@@ -47,7 +51,7 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
                 r.Code,
                 r.Name,
                 r.SortOrder,
-                countLookup.GetValueOrDefault(r.Id)))
+                countsByRating.GetValueOrDefault(r.Id) ?? new Dictionary<EvaluationStatus, int>()))
             .ToList();
     }
 

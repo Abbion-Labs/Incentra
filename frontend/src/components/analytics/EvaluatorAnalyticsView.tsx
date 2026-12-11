@@ -1,11 +1,13 @@
 import { useMemo } from 'react';
 import type { EvaluatorAnalytics } from '../../api/types';
 import { useIntl } from '../../i18n';
+import type { ComparisonStatus } from '../../utils/ratingShares';
 import { currentYear } from '../../utils/status';
 import { DescriptiveRatingPieChart } from '../../pages/evaluator/components/DescriptiveRatingPieChart';
 import { OverallStatsChart } from '../../pages/evaluator/components/OverallStatsChart';
 import { RatingShareComparisonChart } from '../../pages/evaluator/components/RatingShareComparisonChart';
 import { FieldHint } from '../common/FieldHint';
+import { StatusFilter } from './StatusFilter';
 
 type KpiIcon = 'people' | 'check' | 'average' | 'median';
 
@@ -65,12 +67,17 @@ interface EvaluatorAnalyticsViewProps {
   analytics: EvaluatorAnalytics;
   year: number;
   onYearChange: (year: number) => void;
+  /** Statusi ocena u poređenju raspodele; čuva ih stranica, kao i godinu. */
+  comparisonStatuses: ComparisonStatus[];
+  onComparisonStatusesChange: (statuses: ComparisonStatus[]) => void;
 }
 
 export function EvaluatorAnalyticsView({
   analytics,
   year,
   onYearChange,
+  comparisonStatuses,
+  onComparisonStatusesChange,
 }: EvaluatorAnalyticsViewProps) {
   const { formatMessage } = useIntl();
   const yearOptions = useMemo(() => {
@@ -194,7 +201,7 @@ export function EvaluatorAnalyticsView({
         </section>
 
         <section className="card analytics-panel analytics-panel--wide">
-          <header className="analytics-panel__header">
+          <header className="analytics-panel__header analytics-panel__header--with-filter">
             <h3>{formatMessage({ id: 'analytics.ratingComparisonTitle' })}</h3>
             <FieldHint
               hint={formatMessage(
@@ -202,9 +209,14 @@ export function EvaluatorAnalyticsView({
                 { previousYear: analytics.previousYear, year: analytics.year },
               )}
             />
+            <StatusFilter
+              selected={comparisonStatuses}
+              onChange={onComparisonStatusesChange}
+            />
           </header>
           <RatingShareComparisonChart
-            items={analytics.ratingComparison}
+            ratings={analytics.ratingComparison}
+            statuses={comparisonStatuses}
             previousYear={analytics.previousYear}
             year={analytics.year}
           />
