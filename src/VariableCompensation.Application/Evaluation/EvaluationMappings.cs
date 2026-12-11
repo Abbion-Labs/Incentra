@@ -8,7 +8,12 @@ namespace VariableCompensation.Application.Evaluation;
 
 internal static class EvaluationMappings
 {
-    public static EvaluationSummaryResponse ToSummary(EvaluationEntity entity) =>
+    /// <param name="entity">The evaluation.</param>
+    /// <param name="hideRatings">
+    /// Leaves out everything the evaluator enters while rating, as if nothing were rated yet. See
+    /// <see cref="EvaluationAccessService.AreRatingsHiddenAsync"/>.
+    /// </param>
+    public static EvaluationSummaryResponse ToSummary(EvaluationEntity entity, bool hideRatings = false) =>
         new()
         {
             Id = entity.Id,
@@ -22,27 +27,29 @@ internal static class EvaluationMappings
             Year = entity.Year,
             Quarter = entity.Quarter,
             Status = entity.Status.ToString(),
-            OverallAverage = entity.OverallAverage,
-            DescriptiveRatingName = entity.DescriptiveRating?.Name,
+            OverallAverage = hideRatings ? null : entity.OverallAverage,
+            DescriptiveRatingName = hideRatings ? null : entity.DescriptiveRating?.Name,
             SubmittedAt = entity.SubmittedAt,
             ApprovedAt = entity.ApprovedAt,
             Version = entity.Version,
             GoalCount = entity.Goals.Count,
             GoalsPlanningComplete = EvaluationPlanningRules.IsGoalsPlanningComplete(entity),
-            HasIncompleteRatings = !entity.ConditionsFulfilled
-                ? false
-                : entity.Goals.Any(g => g.RatingLevel?.Value == RatingLevelRules.NotRatedValue)
-                || entity.Measures.Any(m => m.RatingLevel?.Value == RatingLevelRules.NotRatedValue)
-                || (entity.Goals.Count > 0 && entity.Measures.Count == 0),
+            HasIncompleteRatings = hideRatings
+                ? entity.Goals.Count > 0
+                : entity.ConditionsFulfilled && (
+                    entity.Goals.Any(g => g.RatingLevel?.Value == RatingLevelRules.NotRatedValue)
+                    || entity.Measures.Any(m => m.RatingLevel?.Value == RatingLevelRules.NotRatedValue)
+                    || (entity.Goals.Count > 0 && entity.Measures.Count == 0)),
             ControllerComment = entity.ControllerComment,
             ControllerViewedAt = entity.ControllerViewedAt,
-            ConditionsFulfilled = entity.ConditionsFulfilled,
-            ExcludedFromCompensation = entity.ExcludedFromCompensation
+            ConditionsFulfilled = hideRatings || entity.ConditionsFulfilled,
+            ExcludedFromCompensation = !hideRatings && entity.ExcludedFromCompensation
         };
 
-    public static EvaluationDetailResponse ToDetail(EvaluationEntity entity)
+    /// <inheritdoc cref="ToSummary"/>
+    public static EvaluationDetailResponse ToDetail(EvaluationEntity entity, bool hideRatings = false)
     {
-        var summary = ToSummary(entity);
+        var summary = ToSummary(entity, hideRatings);
         return new EvaluationDetailResponse
         {
             Id = summary.Id,
@@ -67,32 +74,33 @@ internal static class EvaluationMappings
             ControllerViewedAt = summary.ControllerViewedAt,
             ConditionsFulfilled = summary.ConditionsFulfilled,
             ExcludedFromCompensation = summary.ExcludedFromCompensation,
-            GoalsAverage = entity.GoalsAverage,
-            MeasuresAverage = entity.MeasuresAverage,
-            DescriptiveRatingId = entity.DescriptiveRatingId,
+            GoalsAverage = hideRatings ? null : entity.GoalsAverage,
+            MeasuresAverage = hideRatings ? null : entity.MeasuresAverage,
+            DescriptiveRatingId = hideRatings ? null : entity.DescriptiveRatingId,
             ConversationAt = entity.ConversationAt,
             ReviewedAt = entity.ReviewedAt,
+            // Entered with the plan, as the note on the conversation with the employee.
             EvaluatorComment = entity.EvaluatorComment,
-            ConditionsNotMetComment = entity.ConditionsNotMetComment,
+            ConditionsNotMetComment = hideRatings ? null : entity.ConditionsNotMetComment,
             ControllerComment = entity.ControllerComment,
             RejectionReason = entity.RejectionReason,
-            Goals = entity.Goals.OrderBy(g => g.SortOrder).Select(ToGoal).ToList(),
-            Measures = entity.Measures.OrderBy(m => m.SortOrder).Select(ToMeasure).ToList(),
+            Goals = entity.Goals.OrderBy(g => g.SortOrder).Select(g => ToGoal(g, hideRatings)).ToList(),
+            Measures = hideRatings ? [] : entity.Measures.OrderBy(m => m.SortOrder).Select(ToMeasure).ToList(),
             Criteria = entity.Criteria.OrderBy(c => c.SortOrder).Select(ToCriterion).ToList(),
             Conditions = entity.Conditions.OrderBy(c => c.SortOrder).Select(ToCondition).ToList(),
-            Training = entity.Training is null ? null : ToTraining(entity.Training)
+            Training = hideRatings || entity.Training is null ? null : ToTraining(entity.Training)
         };
     }
 
-    public static EvaluationGoalResponse ToGoal(EvaluationGoal entity) =>
+    public static EvaluationGoalResponse ToGoal(EvaluationGoal entity, bool hideRating = false) =>
         new()
         {
             Id = entity.Id,
             Description = entity.Description,
-            RatingLevelId = entity.RatingLevelId,
-            RatingLevelValue = entity.RatingLevel?.Value ?? 0,
-            RatingLevelLabel = entity.RatingLevel?.Label ?? string.Empty,
-            Comment = entity.Comment,
+            RatingLevelId = hideRating ? 0 : entity.RatingLevelId,
+            RatingLevelValue = hideRating ? 0 : entity.RatingLevel?.Value ?? 0,
+            RatingLevelLabel = hideRating ? string.Empty : entity.RatingLevel?.Label ?? string.Empty,
+            Comment = hideRating ? null : entity.Comment,
             Weight = entity.Weight,
             SortOrder = entity.SortOrder
         };
