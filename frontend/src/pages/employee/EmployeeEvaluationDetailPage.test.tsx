@@ -67,13 +67,75 @@ function renderDetail(detail: EvaluationDetail) {
     ],
     { initialEntries: ['/employee/evaluations/5'] },
   );
-  render(
+  return render(
     <IntlProvider locale="sr" messages={{}} onError={() => undefined}>
       <ToastProvider>
         <RouterProvider router={router} />
       </ToastProvider>
     </IntlProvider>,
   );
+}
+
+/** Ocena sa unetim ocenama, kakvu vide ocenjivač i kontrolor. */
+const rated = {
+  ...evaluation,
+  conversationAt: '2026-07-01T09:00:00Z',
+  conditionsFulfilled: false,
+  conditionsNotMetComment: 'Uslovi nisu ispunjeni.',
+  descriptiveRatingId: 3,
+  descriptiveRatingName: 'Dobar',
+  goals: [
+    { ...evaluation.goals[0], comment: 'Cilj je ostvaren.', weight: 100 },
+  ],
+  conditions: [{ id: 1, description: 'Uslov', sortOrder: 0 }],
+  criteria: [{ id: 1, description: 'Kriterijum', sortOrder: 0 }],
+  measures: [
+    {
+      id: 1,
+      measureTypeId: 1,
+      measureTypeName: 'Inicijativa',
+      measureTypeCode: 'INITIATIVE',
+      ratingComment: 'Merilo je ispunjeno.',
+      ratingLevelId: 2,
+      ratingLevelValue: 3,
+      ratingLevelLabel: 'Dobro',
+      sortOrder: 0,
+    },
+  ],
+  training: {
+    id: 1,
+    trainingDescription: 'Obuka',
+    knowledgeDescription: null,
+    developmentDescription: null,
+    evaluatorComment: null,
+  },
+} as EvaluationDetail;
+
+/** Ista ocena kako je server šalje zaposlenom dok je kod ocenjivača. */
+const ratedWithoutRatings = {
+  ...rated,
+  conditionsFulfilled: true,
+  conditionsNotMetComment: null,
+  hasIncompleteRatings: true,
+  goalsAverage: null,
+  measuresAverage: null,
+  overallAverage: null,
+  descriptiveRatingId: null,
+  descriptiveRatingName: null,
+  goals: rated.goals.map((goal) => ({
+    ...goal,
+    ratingLevelId: 0,
+    ratingLevelValue: 0,
+    ratingLevelLabel: '',
+    comment: null,
+  })),
+  measures: [],
+  training: null,
+} as EvaluationDetail;
+
+/** `useId` daje nov id svakom iscrtavanju. */
+function withoutIds(html: string): string {
+  return html.replace(/:r[0-9a-z]+:/g, ':id:');
 }
 
 describe('EmployeeEvaluationDetailPage', () => {
@@ -107,4 +169,21 @@ describe('EmployeeEvaluationDetailPage', () => {
     expect(screen.queryByText('evaluation.summaryOverall')).toBeNull();
     expect(screen.getAllByText('Odličan kvartal.')).toHaveLength(1);
   });
+
+  it.each(['Draft', 'Returned'])(
+    'looks the same in %s without the ratings the server leaves out',
+    async (status) => {
+      const withRatings = renderDetail({ ...rated, status });
+      expect(await screen.findByText('Cilj')).toBeTruthy();
+      const expected = withRatings.container.innerHTML;
+      withRatings.unmount();
+
+      const withoutRatings = renderDetail({ ...ratedWithoutRatings, status });
+      expect(await screen.findByText('Cilj')).toBeTruthy();
+
+      expect(withoutIds(withoutRatings.container.innerHTML)).toBe(
+        withoutIds(expected),
+      );
+    },
+  );
 });

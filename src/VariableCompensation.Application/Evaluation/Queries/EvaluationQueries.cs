@@ -66,9 +66,16 @@ public sealed class GetEvaluationsQueryHandler : IRequestHandler<GetEvaluationsQ
             request.OrganizationUnitId,
             cancellationToken);
 
+        var summaries = new List<EvaluationSummaryResponse>(items.Count);
+        foreach (var item in items)
+        {
+            var hideRatings = await this.accessService.AreRatingsHiddenAsync(item, cancellationToken);
+            summaries.Add(EvaluationMappings.ToSummary(item, hideRatings));
+        }
+
         return new PagedResult<EvaluationSummaryResponse>
         {
-            Items = items.Select(EvaluationMappings.ToSummary).ToList(),
+            Items = summaries,
             Page = page,
             PageSize = pageSize,
             TotalCount = totalCount
@@ -196,7 +203,8 @@ public sealed class GetEvaluationByIdQueryHandler : IRequestHandler<GetEvaluatio
             }
         }
 
-        return EvaluationMappings.ToDetail(entity);
+        var hideRatings = await this.accessService.AreRatingsHiddenAsync(entity, cancellationToken);
+        return EvaluationMappings.ToDetail(entity, hideRatings);
     }
 }
 

@@ -86,6 +86,16 @@ public sealed class EvaluationAccessService
     }
 
     /// <summary>
+    /// Whether the user may read the evaluation, but not its ratings yet: it is their own and still with the
+    /// evaluator. Nobody rates or reviews themselves, so the role of the session does not matter, except for an
+    /// administrator, who sees everything.
+    /// </summary>
+    public async Task<bool> AreRatingsHiddenAsync(EvaluationEntity evaluation, CancellationToken cancellationToken) =>
+        !this.currentUserService.IsAdmin &&
+        EvaluationWorkflow.CanEdit(evaluation.Status) &&
+        evaluation.EmployeeId == await this.currentEmployeeContext.GetEmployeeIdAsync(cancellationToken);
+
+    /// <summary>
     /// Only the assigned evaluator works on a draft. An administrator can look at evaluations but takes no part
     /// in rating or reviewing them.
     /// </summary>

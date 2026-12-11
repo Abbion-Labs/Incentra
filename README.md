@@ -261,7 +261,7 @@ Nalog se ne predaje drugom zaposlenom. Zaposlenom bez naloga može se povezati s
 | `ADMIN` | vidi sve ocene, ali ne učestvuje u toku: ne kreira, ne menja, ne šalje, ne odobrava i ne vraća ocene |
 | `EVALUATOR` | vidi/uređuje ocene gde je dodeljen kao ocenjivač |
 | `CONTROLLER` | vidi/review/approve ocene gde je dodeljen kao kontroler; može vratiti na doradu |
-| `EMPLOYEE` | read-only sopstvene ocene |
+| `EMPLOYEE` | read-only sopstvene ocene; dok je ocena kod ocenjivača (`Draft`, `Returned`) API vraća samo plan, bez ocena |
 
 Korisnik mora biti povezan sa zaposlenim (`userId` na employee) da bi scoped pristup radio.
 

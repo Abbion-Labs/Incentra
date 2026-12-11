@@ -18,15 +18,18 @@ public sealed class GetEmployeeEvaluationBenchmarksQueryHandler
     private readonly IEmployeeRepository employeeRepository;
     private readonly IEvaluationRepository evaluationRepository;
     private readonly EmployeeAccessService employeeAccessService;
+    private readonly EvaluationAccessService evaluationAccessService;
 
     public GetEmployeeEvaluationBenchmarksQueryHandler(
         IEmployeeRepository employeeRepository,
         IEvaluationRepository evaluationRepository,
-        EmployeeAccessService employeeAccessService)
+        EmployeeAccessService employeeAccessService,
+        EvaluationAccessService evaluationAccessService)
     {
         this.employeeRepository = employeeRepository;
         this.evaluationRepository = evaluationRepository;
         this.employeeAccessService = employeeAccessService;
+        this.evaluationAccessService = evaluationAccessService;
     }
 
     public async Task<Result<EmployeeEvaluationBenchmarksResponse>> Handle(
@@ -56,16 +59,19 @@ public sealed class GetEmployeeEvaluationBenchmarksQueryHandler
         var orgLookup = orgAverages.ToDictionary(x => (x.Year, x.Quarter));
         var jobLookup = jobAverages.ToDictionary(x => (x.Year, x.Quarter));
 
-        var quarters = evaluations.Select(e =>
+        var quarters = new List<EmployeeQuarterBenchmarkResponse>(evaluations.Count);
+        foreach (var e in evaluations)
         {
             var key = (e.Year, e.Quarter);
-            var hasIncomplete = e.ConditionsFulfilled && (
+            // Ratings the user may not see yet count as not entered.
+            var hideRatings = await this.evaluationAccessService.AreRatingsHiddenAsync(e, cancellationToken);
+            var hasIncomplete = hideRatings || (e.ConditionsFulfilled && (
                 e.Goals.Any(g => g.RatingLevel?.Value == RatingLevelRules.NotRatedValue)
                 || e.Measures.Any(m => m.RatingLevel?.Value == RatingLevelRules.NotRatedValue)
-                || (e.Goals.Count > 0 && e.Measures.Count == 0));
+                || (e.Goals.Count > 0 && e.Measures.Count == 0)));
             orgLookup.TryGetValue(key, out var orgBenchmark);
             jobLookup.TryGetValue(key, out var jobBenchmark);
-            return new EmployeeQuarterBenchmarkResponse
+            quarters.Add(new EmployeeQuarterBenchmarkResponse
             {
                 EvaluationId = e.Id,
                 Year = e.Year,
@@ -81,9 +87,9 @@ public sealed class GetEmployeeEvaluationBenchmarksQueryHandler
                 JobPositionGoalsAverage = jobBenchmark?.GoalsAverage,
                 JobPositionMeasuresAverage = jobBenchmark?.MeasuresAverage,
                 HasIncompleteRatings = hasIncomplete,
-                DescriptiveRatingName = e.DescriptiveRating?.Name,
-            };
-        }).ToList();
+                DescriptiveRatingName = hideRatings ? null : e.DescriptiveRating?.Name,
+            });
+        }
 
         return new EmployeeEvaluationBenchmarksResponse
         {
