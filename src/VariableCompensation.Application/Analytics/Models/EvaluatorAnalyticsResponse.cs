@@ -46,9 +46,16 @@ public sealed class DescriptiveRatingComparisonItem
 
     public int PreviousYearCount { get; init; }
 
+    /// <summary>Share of the previous year's rated evaluations, in percent.</summary>
+    public decimal PreviousYearPercentage { get; init; }
+
     public int ThisYearCount { get; init; }
 
-    public int RecommendedCount { get; init; }
+    /// <summary>Share of this year's rated evaluations, in percent.</summary>
+    public decimal ThisYearPercentage { get; init; }
+
+    /// <summary>Recommended share of this rating, in percent; the same for both years.</summary>
+    public decimal RecommendedPercentage { get; init; }
 
     public int SortOrder { get; init; }
 }

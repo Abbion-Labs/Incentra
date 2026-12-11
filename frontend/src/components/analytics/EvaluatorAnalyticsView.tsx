@@ -4,7 +4,7 @@ import { useIntl } from '../../i18n';
 import { currentYear } from '../../utils/status';
 import { DescriptiveRatingPieChart } from '../../pages/evaluator/components/DescriptiveRatingPieChart';
 import { OverallStatsChart } from '../../pages/evaluator/components/OverallStatsChart';
-import { RatingCountComparisonChart } from '../../pages/evaluator/components/RatingCountComparisonChart';
+import { RatingShareComparisonChart } from '../../pages/evaluator/components/RatingShareComparisonChart';
 import { FieldHint } from '../common/FieldHint';
 
 type KpiIcon = 'people' | 'check' | 'average' | 'median';
@@ -203,7 +203,7 @@ export function EvaluatorAnalyticsView({
               )}
             />
           </header>
-          <RatingCountComparisonChart
+          <RatingShareComparisonChart
             items={analytics.ratingComparison}
             previousYear={analytics.previousYear}
             year={analytics.year}

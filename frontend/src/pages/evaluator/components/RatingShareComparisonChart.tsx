@@ -10,31 +10,28 @@ import {
 import { useElementWidth } from '../../../components/charts/useElementWidth';
 import { useIntl } from '../../../i18n';
 import { formatDescriptiveRatingLabel } from '../../../utils/descriptiveRating';
+import { formatPercent } from '../../../utils/formatLocale';
 
-interface RatingCountComparisonChartProps {
+interface RatingShareComparisonChartProps {
   items: DescriptiveRatingComparisonItem[];
   previousYear: number;
   year: number;
 }
 
-// Small counts get a tick for every whole number. Above that the axis steps
-// by 5, and moves on to 10, 20, 50, 100… once reaching the peak would take
-// more than MAX_Y_INTERVALS steps.
-const SMALL_PEAK = 5;
-const MIN_STEP_ABOVE_SMALL_PEAK = 5;
-const MAX_Y_INTERVALS = 10;
+// The axis is in percent: it steps by 5, 10, 20 or 25 points, the smallest
+// step that reaches the peak in at most MAX_Y_INTERVALS steps, so the top of
+// the axis never goes past 100%.
+const PERCENT_STEPS = [5, 10, 20, 25];
+const MAX_Y_INTERVALS = 6;
 
 function yAxisStep(peak: number): number {
-  if (peak <= SMALL_PEAK) return 1;
-
-  const minStep = Math.max(peak / MAX_Y_INTERVALS, MIN_STEP_ABOVE_SMALL_PEAK);
-  const magnitude = 10 ** Math.floor(Math.log10(minStep));
   return (
-    [1, 2, 5]
-      .map((factor) => factor * magnitude)
-      .find((step) => step >= minStep) ?? 10 * magnitude
+    PERCENT_STEPS.find((step) => peak / step <= MAX_Y_INTERVALS) ??
+    PERCENT_STEPS[PERCENT_STEPS.length - 1]
   );
 }
+
+const formatShare = (value: number) => formatPercent(value / 100, 1);
 
 // Obe godine u plavoj (prošla svetlija, ova brend plava kao na grafikonu
 // proseka), preporuka narandžasta; provereno za daltonizam.
@@ -47,8 +44,8 @@ const HEIGHT = 280;
 const ROW_HEIGHT = 58;
 const H_BAR = 10;
 const H_LEFT = 4;
-const H_RIGHT = 36;
-const PADDING = { top: 16, right: 12, bottom: 44, left: 36 };
+const H_RIGHT = 48;
+const PADDING = { top: 16, right: 12, bottom: 44, left: 44 };
 
 interface HoverState {
   index: number;
@@ -57,26 +54,29 @@ interface HoverState {
 }
 
 /**
- * Broj ocena po opisnoj oceni: prošla i ova godina kao stubci (ova godina
- * u brend plavoj, prošla svetlija), preporučena raspodela kao linija-cilj.
+ * Udeo opisne ocene među ocenama svake godine: prošla i ova godina kao
+ * stubci (ova godina u brend plavoj, prošla svetlija), preporučeni udeo kao
+ * linija-cilj, ista za obe godine. Procenti, a ne brojevi, jer godine nemaju
+ * isti broj ocena (manje kvartala do sada, više ili manje ljudi); broj ocena
+ * je u legendi i tooltipu, da se vidi koliko je uzorak mali.
  */
-export function RatingCountComparisonChart({
+export function RatingShareComparisonChart({
   items,
   previousYear,
   year,
-}: RatingCountComparisonChartProps) {
+}: RatingShareComparisonChartProps) {
   const { formatMessage } = useIntl();
   const { ref, width, nodeRef } = useElementWidth<HTMLDivElement>();
   const [hover, setHover] = useState<HoverState | null>(null);
 
-  const { maxValue, yTicks } = useMemo(() => {
+  const { maxValue, yTicks, previousTotal, currentTotal } = useMemo(() => {
     const peak = items.reduce(
       (max, item) =>
         Math.max(
           max,
-          item.previousYearCount,
-          item.thisYearCount,
-          item.recommendedCount,
+          item.previousYearPercentage,
+          item.thisYearPercentage,
+          item.recommendedPercentage,
         ),
       0,
     );
@@ -85,6 +85,11 @@ export function RatingCountComparisonChart({
     return {
       maxValue: intervals * step,
       yTicks: Array.from({ length: intervals + 1 }, (_, index) => index * step),
+      previousTotal: items.reduce(
+        (sum, item) => sum + item.previousYearCount,
+        0,
+      ),
+      currentTotal: items.reduce((sum, item) => sum + item.thisYearCount, 0),
     };
   }, [items]);
 
@@ -102,6 +107,11 @@ export function RatingCountComparisonChart({
   );
   const currentLabel = formatMessage({ id: 'charts.selectedYear' }, { year });
   const recommendedLabel = formatMessage({ id: 'charts.recommended' });
+  const shareOfTotal = (percentage: number, count: number, total: number) =>
+    formatMessage(
+      { id: 'charts.shareOfTotal' },
+      { percent: formatShare(percentage), count, total },
+    );
   const ratingLabel = (item: DescriptiveRatingComparisonItem) =>
     formatDescriptiveRatingLabel(formatMessage, {
       code: item.code,
@@ -133,17 +143,25 @@ export function RatingCountComparisonChart({
             rows={[
               {
                 label: currentLabel,
-                value: String(items[hover.index].thisYearCount),
+                value: shareOfTotal(
+                  items[hover.index].thisYearPercentage,
+                  items[hover.index].thisYearCount,
+                  currentTotal,
+                ),
                 color: THIS_YEAR_COLOR,
               },
               {
                 label: previousLabel,
-                value: String(items[hover.index].previousYearCount),
+                value: shareOfTotal(
+                  items[hover.index].previousYearPercentage,
+                  items[hover.index].previousYearCount,
+                  previousTotal,
+                ),
                 color: PREVIOUS_YEAR_COLOR,
               },
               {
                 label: recommendedLabel,
-                value: String(items[hover.index].recommendedCount),
+                value: formatShare(items[hover.index].recommendedPercentage),
                 color: RECOMMENDED_COLOR,
                 kind: 'marker',
               },
@@ -160,13 +178,13 @@ export function RatingCountComparisonChart({
             className="chart-svg"
             role="img"
             aria-label={formatMessage({
-              id: 'analytics.ratingCountComparisonAria',
+              id: 'analytics.ratingShareComparisonAria',
             })}
           >
             {items.map((item, index) => {
               const top = index * ROW_HEIGHT;
               const barsTop = top + 22;
-              const markerX = xFor(item.recommendedCount);
+              const markerX = xFor(item.recommendedPercentage);
               return (
                 <g key={item.descriptiveRatingId}>
                   {hover?.index === index && (
@@ -184,10 +202,10 @@ export function RatingCountComparisonChart({
                   </text>
                   {[
                     {
-                      value: item.previousYearCount,
+                      value: item.previousYearPercentage,
                       color: PREVIOUS_YEAR_COLOR,
                     },
-                    { value: item.thisYearCount, color: THIS_YEAR_COLOR },
+                    { value: item.thisYearPercentage, color: THIS_YEAR_COLOR },
                   ].map((bar, barIndex) => {
                     const y = barsTop + barIndex * (H_BAR + BAR_GAP);
                     const length = xFor(bar.value) - H_LEFT;
@@ -207,7 +225,7 @@ export function RatingCountComparisonChart({
                           x={
                             Math.max(
                               H_LEFT + Math.max(length, 0),
-                              item.recommendedCount > 0 ? markerX + 2 : 0,
+                              item.recommendedPercentage > 0 ? markerX + 2 : 0,
                             ) + 6
                           }
                           y={y + H_BAR - 1}
@@ -217,12 +235,12 @@ export function RatingCountComparisonChart({
                               : 'chart-axis-text'
                           }
                         >
-                          {bar.value}
+                          {formatShare(bar.value)}
                         </text>
                       </g>
                     );
                   })}
-                  {item.recommendedCount > 0 && (
+                  {item.recommendedPercentage > 0 && (
                     <>
                       <line
                         x1={markerX}
@@ -272,7 +290,7 @@ export function RatingCountComparisonChart({
             className="chart-svg"
             role="img"
             aria-label={formatMessage({
-              id: 'analytics.ratingCountComparisonAria',
+              id: 'analytics.ratingShareComparisonAria',
             })}
           >
             {yTicks.map((tick) => (
@@ -290,7 +308,7 @@ export function RatingCountComparisonChart({
                   textAnchor="end"
                   className="chart-axis-text"
                 >
-                  {tick}
+                  {formatPercent(tick / 100, 0)}
                 </text>
               </g>
             ))}
@@ -300,7 +318,7 @@ export function RatingCountComparisonChart({
               const center = groupLeft + groupWidth / 2;
               const previousX = center - barWidth - BAR_GAP / 2;
               const currentX = center + BAR_GAP / 2;
-              const markerY = yFor(item.recommendedCount);
+              const markerY = yFor(item.recommendedPercentage);
               const label = ratingLabel(item);
               const words = label.split(' ');
               return (
@@ -318,22 +336,22 @@ export function RatingCountComparisonChart({
                   <path
                     d={barPath(
                       previousX,
-                      yFor(item.previousYearCount),
+                      yFor(item.previousYearPercentage),
                       barWidth,
-                      baseline - yFor(item.previousYearCount),
+                      baseline - yFor(item.previousYearPercentage),
                     )}
                     fill={PREVIOUS_YEAR_COLOR}
                   />
                   <path
                     d={barPath(
                       currentX,
-                      yFor(item.thisYearCount),
+                      yFor(item.thisYearPercentage),
                       barWidth,
-                      baseline - yFor(item.thisYearCount),
+                      baseline - yFor(item.thisYearPercentage),
                     )}
                     fill={THIS_YEAR_COLOR}
                   />
-                  {item.recommendedCount > 0 && (
+                  {item.recommendedPercentage > 0 && (
                     <line
                       x1={previousX - 5}
                       x2={currentX + barWidth + 5}
@@ -344,7 +362,7 @@ export function RatingCountComparisonChart({
                       strokeLinecap="round"
                     />
                   )}
-                  {item.recommendedCount > 0 && (
+                  {item.recommendedPercentage > 0 && (
                     <line
                       x1={previousX - 5}
                       x2={currentX + barWidth + 5}
@@ -403,7 +421,10 @@ export function RatingCountComparisonChart({
             style={{ background: PREVIOUS_YEAR_COLOR }}
             aria-hidden
           />
-          {previousLabel}
+          {formatMessage(
+            { id: 'charts.yearWithTotal' },
+            { year: previousYear, total: previousTotal },
+          )}
         </li>
         <li>
           <span
@@ -411,7 +432,10 @@ export function RatingCountComparisonChart({
             style={{ background: THIS_YEAR_COLOR }}
             aria-hidden
           />
-          {currentLabel}
+          {formatMessage(
+            { id: 'charts.yearWithTotal' },
+            { year, total: currentTotal },
+          )}
         </li>
         <li>
           <span

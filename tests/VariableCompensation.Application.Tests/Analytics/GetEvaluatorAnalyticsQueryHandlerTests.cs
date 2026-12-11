@@ -16,6 +16,8 @@ public class GetEvaluatorAnalyticsQueryHandlerTests
     private const long CurrentEmployeeId = 3;
     private const long SupervisedEvaluatorId = 2;
 
+    private readonly IAnalyticsRepository analyticsRepository = Substitute.For<IAnalyticsRepository>();
+    private readonly IDescriptiveRatingRepository descriptiveRatingRepository = Substitute.For<IDescriptiveRatingRepository>();
     private readonly IEmployeeRepository employeeRepository = Substitute.For<IEmployeeRepository>();
     private readonly IEvaluatorSettingsRepository evaluatorSettingsRepository = Substitute.For<IEvaluatorSettingsRepository>();
     private readonly FakeCurrentUserService userService = new() { Roles = [RoleCodes.Controller] };
@@ -27,9 +29,9 @@ public class GetEvaluatorAnalyticsQueryHandlerTests
             .Returns(new EvaluatorSettings { EmployeeId = SupervisedEvaluatorId, ControllerEmployeeId = CurrentEmployeeId });
 
         this.handler = new GetEvaluatorAnalyticsQueryHandler(
-            Substitute.For<IAnalyticsRepository>(),
+            this.analyticsRepository,
             this.employeeRepository,
-            Substitute.For<IDescriptiveRatingRepository>(),
+            this.descriptiveRatingRepository,
             this.userService,
             new FakeCurrentEmployeeContext { EmployeeId = CurrentEmployeeId },
             new ControllerSupervisionService(this.evaluatorSettingsRepository, this.employeeRepository));
@@ -87,40 +89,68 @@ public class GetEvaluatorAnalyticsQueryHandlerTests
     }
 
     [Fact]
-    public void RecommendedCounts_SplitTheRatedEvaluations()
+    public async Task Handle_ComparesYearsByShareOfTheirOwnEvaluations()
     {
-        // Twenty people rated in all four quarters: 80 evaluations, so 45% of them is 36, not 45% of 20 people.
-        var counts = GetEvaluatorAnalyticsQueryHandler.BuildRecommendedCounts(
-            80,
-            Ratings("MEETS", "GOOD", "EXCEEDS"),
-            new Dictionary<string, decimal> { ["MEETS"] = 0.25m, ["GOOD"] = 0.45m, ["EXCEEDS"] = 0.30m });
+        // A full previous year (40 evaluations) against two quarters of this year (20): as counts every bar of this
+        // year would look half as tall, as shares the split is the same.
+        this.userService.Roles = [RoleCodes.Admin];
+        this.employeeRepository.FindByIdAsync(SupervisedEvaluatorId, Arg.Any<CancellationToken>())
+            .Returns(new Employee { Id = SupervisedEvaluatorId, FirstName = "Ana", LastName = "Anić" });
+        this.analyticsRepository.GetDescriptiveRatingCountsByEvaluatorAsync(SupervisedEvaluatorId, 2026, Arg.Any<CancellationToken>())
+            .Returns(Ratings(("GOOD", 15), ("EXCEEDS", 5)));
+        this.analyticsRepository.GetDescriptiveRatingCountsByEvaluatorAsync(SupervisedEvaluatorId, 2025, Arg.Any<CancellationToken>())
+            .Returns(Ratings(("GOOD", 30), ("EXCEEDS", 10)));
+        this.descriptiveRatingRepository.GetRecommendedShareByCodeAsync(Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<string, decimal> { ["GOOD"] = 0.70m, ["EXCEEDS"] = 0.30m });
 
-        counts.Should().Equal(new Dictionary<long, int> { [1] = 20, [2] = 36, [3] = 24 });
+        var result = await this.handler.Handle(
+            new GetEvaluatorAnalyticsQuery(2026, SupervisedEvaluatorId),
+            CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        var good = result.Value.RatingComparison.Single(x => x.Code == "GOOD");
+        good.PreviousYearCount.Should().Be(30);
+        good.ThisYearCount.Should().Be(15);
+        good.PreviousYearPercentage.Should().Be(75m);
+        good.ThisYearPercentage.Should().Be(75m);
+        good.RecommendedPercentage.Should().Be(70m);
     }
 
     [Fact]
-    public void RecommendedCounts_ScaleSharesThatDoNotAddUpToAHundredPercent()
+    public void RecommendedPercentages_ScaleSharesThatDoNotAddUpToAHundredPercent()
     {
         // 60% + 60%: read as half and half.
-        var counts = GetEvaluatorAnalyticsQueryHandler.BuildRecommendedCounts(
-            10,
+        var percentages = GetEvaluatorAnalyticsQueryHandler.BuildRecommendedPercentages(
             Ratings("GOOD", "EXCEEDS"),
             new Dictionary<string, decimal> { ["GOOD"] = 0.60m, ["EXCEEDS"] = 0.60m });
 
-        counts.Should().Equal(new Dictionary<long, int> { [1] = 5, [2] = 5 });
+        percentages.Should().Equal(new Dictionary<long, decimal> { [1] = 50m, [2] = 50m });
     }
 
     [Fact]
-    public void RecommendedCounts_AreZeroWithoutRatedEvaluations()
+    public void RecommendedPercentages_DoNotNeedRatedEvaluations()
     {
-        var counts = GetEvaluatorAnalyticsQueryHandler.BuildRecommendedCounts(
-            0,
-            Ratings("GOOD"),
-            new Dictionary<string, decimal> { ["GOOD"] = 1m });
+        // No evaluation rated yet: the recommended line is still drawn.
+        var percentages = GetEvaluatorAnalyticsQueryHandler.BuildRecommendedPercentages(
+            Ratings("MEETS", "GOOD", "EXCEEDS"),
+            new Dictionary<string, decimal> { ["MEETS"] = 0.25m, ["GOOD"] = 0.45m, ["EXCEEDS"] = 0.30m });
 
-        counts.Should().Equal(new Dictionary<long, int> { [1] = 0 });
+        percentages.Should().Equal(new Dictionary<long, decimal> { [1] = 25m, [2] = 45m, [3] = 30m });
+    }
+
+    [Fact]
+    public void RecommendedPercentages_AreZeroWithoutRecommendedShares()
+    {
+        var percentages = GetEvaluatorAnalyticsQueryHandler.BuildRecommendedPercentages(
+            Ratings("GOOD"),
+            new Dictionary<string, decimal>());
+
+        percentages.Should().Equal(new Dictionary<long, decimal> { [1] = 0m });
     }
 
     private static IReadOnlyList<DescriptiveRatingCountRow> Ratings(params string[] codes) =>
-        codes.Select((code, i) => new DescriptiveRatingCountRow(i + 1, code, code, i + 1, 0)).ToList();
+        Ratings(codes.Select(code => (code, 0)).ToArray());
+
+    private static IReadOnlyList<DescriptiveRatingCountRow> Ratings(params (string Code, int Count)[] ratings) =>
+        ratings.Select((r, i) => new DescriptiveRatingCountRow(i + 1, r.Code, r.Code, i + 1, r.Count)).ToList();
 }

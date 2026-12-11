@@ -113,8 +113,9 @@ public sealed class GetEvaluatorAnalyticsQueryHandler
             cancellationToken);
 
         var ratedThisYear = thisYearCounts.Sum(x => x.Count);
+        var ratedPreviousYear = previousYearCounts.Sum(x => x.Count);
         var recommendedShareByCode = await this.descriptiveRatingRepository.GetRecommendedShareByCodeAsync(cancellationToken);
-        var recommendedCounts = BuildRecommendedCounts(ratedThisYear, thisYearCounts, recommendedShareByCode);
+        var recommendedPercentages = BuildRecommendedPercentages(thisYearCounts, recommendedShareByCode);
 
         var distribution = thisYearCounts
             .Select(row => new DescriptiveRatingDistributionItem
@@ -123,24 +124,30 @@ public sealed class GetEvaluatorAnalyticsQueryHandler
                 Code = row.Code,
                 Name = row.Name,
                 Count = row.Count,
-                Percentage = ratedThisYear > 0
-                    ? Math.Round((decimal)row.Count / ratedThisYear * 100m, 1)
-                    : 0m,
+                Percentage = Percentage(row.Count, ratedThisYear),
                 SortOrder = row.SortOrder,
             })
             .ToList();
 
+        // Shares rather than counts: the years differ in how many evaluations were rated (fewer quarters so far,
+        // more or fewer people), and only shares set both years against the recommended distribution.
         var previousLookup = previousYearCounts.ToDictionary(x => x.DescriptiveRatingId);
         var comparison = thisYearCounts
-            .Select(row => new DescriptiveRatingComparisonItem
+            .Select(row =>
             {
-                DescriptiveRatingId = row.DescriptiveRatingId,
-                Code = row.Code,
-                Name = row.Name,
-                PreviousYearCount = previousLookup.GetValueOrDefault(row.DescriptiveRatingId)?.Count ?? 0,
-                ThisYearCount = row.Count,
-                RecommendedCount = recommendedCounts.GetValueOrDefault(row.DescriptiveRatingId),
-                SortOrder = row.SortOrder,
+                var previousCount = previousLookup.GetValueOrDefault(row.DescriptiveRatingId)?.Count ?? 0;
+                return new DescriptiveRatingComparisonItem
+                {
+                    DescriptiveRatingId = row.DescriptiveRatingId,
+                    Code = row.Code,
+                    Name = row.Name,
+                    PreviousYearCount = previousCount,
+                    PreviousYearPercentage = Percentage(previousCount, ratedPreviousYear),
+                    ThisYearCount = row.Count,
+                    ThisYearPercentage = Percentage(row.Count, ratedThisYear),
+                    RecommendedPercentage = recommendedPercentages.GetValueOrDefault(row.DescriptiveRatingId),
+                    SortOrder = row.SortOrder,
+                };
             })
             .ToList();
 
@@ -180,54 +187,24 @@ public sealed class GetEvaluatorAnalyticsQueryHandler
         };
 
     /// <summary>
-    /// How the evaluations rated this year would split over the descriptive ratings if they followed the
-    /// recommended shares, so the chart sets like against like: evaluations against evaluations, whatever the number
-    /// of quarters behind. The shares are scaled to add up to 100%, as an administrator may leave them off while
-    /// adjusting them one by one.
+    /// The recommended share of each descriptive rating, in percent. The shares are scaled to add up to 100%, as an
+    /// administrator may leave them off while adjusting them one by one. They do not depend on how many evaluations
+    /// were rated, so both years are set against the same line, even before the first evaluation of the year.
     /// </summary>
-    internal static Dictionary<long, int> BuildRecommendedCounts(
-        int ratedCount,
+    internal static Dictionary<long, decimal> BuildRecommendedPercentages(
         IReadOnlyList<DescriptiveRatingCountRow> ratings,
         IReadOnlyDictionary<string, decimal> recommendedShareByCode)
     {
         var shareTotal = ratings.Sum(r => recommendedShareByCode.GetValueOrDefault(r.Code, 0m));
-        if (ratedCount <= 0 || ratings.Count == 0 || shareTotal <= 0m)
-        {
-            return ratings.ToDictionary(r => r.DescriptiveRatingId, _ => 0);
-        }
-
-        var raw = ratings
-            .Select(r => new
-            {
-                r.DescriptiveRatingId,
-                Raw = ratedCount * recommendedShareByCode.GetValueOrDefault(r.Code, 0m) / shareTotal,
-            })
-            .ToList();
-
-        var floored = raw
-            .Select(x => new { x.DescriptiveRatingId, Count = (int)Math.Floor(x.Raw) })
-            .ToList();
-
-        var remainder = ratedCount - floored.Sum(x => x.Count);
-        var ranked = raw
-            .Select((x, index) => new
-            {
-                x.DescriptiveRatingId,
-                Fraction = x.Raw - Math.Floor(x.Raw),
-                index,
-            })
-            .OrderByDescending(x => x.Fraction)
-            .ThenBy(x => x.index)
-            .ToList();
-
-        var result = floored.ToDictionary(x => x.DescriptiveRatingId, x => x.Count);
-        for (var i = 0; i < remainder && i < ranked.Count; i++)
-        {
-            result[ranked[i].DescriptiveRatingId]++;
-        }
-
-        return result;
+        return ratings.ToDictionary(
+            r => r.DescriptiveRatingId,
+            r => shareTotal > 0m
+                ? Math.Round(recommendedShareByCode.GetValueOrDefault(r.Code, 0m) / shareTotal * 100m, 1)
+                : 0m);
     }
+
+    private static decimal Percentage(int count, int total) =>
+        total > 0 ? Math.Round((decimal)count / total * 100m, 1) : 0m;
 
     private static decimal? Average(IReadOnlyList<decimal> values) =>
         values.Count == 0 ? null : Math.Round(values.Average(), 2);
