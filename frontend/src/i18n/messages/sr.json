@@ -453,6 +453,13 @@
     }
   },
   "controller": {
+    "returnPending": {
+      "button": "Vrati sve na doradu ({count})",
+      "dialogTitle": "Vraćanje ocena na doradu",
+      "dialogMessage": "Ocene iz {year}. godine koje se vraćaju ocenjivaču: {count}. Sve dobijaju isti komentar.",
+      "commentPlaceholder": "Objasnite šta ocenjivač treba da proveri i ispravi...",
+      "success": "Ocene su vraćene ocenjivaču na doradu (broj ocena: {count})."
+    },
     "decisionComment": "Komentar kontrolora",
     "decisionCommentHint": "Opcion uz odobrenje, a obavezan kad ocenu vraćate na doradu.",
     "decisionCommentPlaceholder": "Pri vraćanju objasnite šta ocenjivač treba da ispravi...",

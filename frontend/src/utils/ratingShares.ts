@@ -16,6 +16,15 @@ export const COMPARISON_STATUSES = [
 
 export type ComparisonStatus = (typeof COMPARISON_STATUSES)[number];
 
+/**
+ * Kontrolor podrazumevano gleda ocene koje čekaju njegovu odluku, iste one
+ * koje može odjednom da vrati ocenjivaču.
+ */
+export const CONTROLLER_COMPARISON_STATUSES: readonly ComparisonStatus[] = [
+  'Submitted',
+  'UnderReview',
+];
+
 export interface RatingShareRow {
   descriptiveRatingId: number;
   code: string;

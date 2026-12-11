@@ -1005,6 +1005,18 @@ a.btn-secondary:hover {
   background: var(--danger-hover);
 }
 
+.btn-danger-soft {
+  background: var(--danger-soft);
+  border-color: #fecaca;
+  color: var(--danger);
+}
+
+.btn-danger-soft:hover:not(:disabled) {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: var(--danger-hover);
+}
+
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -4251,6 +4263,28 @@ input[type='search']::-webkit-search-cancel-button {
   margin-bottom: 0;
 }
 
+/*
+ * Kontroloru: vraćanje svih ocena koje čekaju njegovu odluku na doradu, u
+ * donjem desnom uglu poređenja. Istog oblika kao dugmad filtera statusa.
+ */
+.btn.analytics-return-button {
+  min-height: 0;
+  gap: 0.3rem;
+  padding: 0.3rem 0.75rem 0.3rem 0.55rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  line-height: 1.2;
+}
+
+.analytics-return-button svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.analytics-return-dialog__comment {
+  margin-bottom: var(--space-lg);
+}
+
 .analytics-summary-grid.analytics-summary-grid--with-filter {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
@@ -6475,6 +6509,25 @@ input[type='search']::-webkit-search-cancel-button {
   list-style: none;
   font-size: var(--text-sm);
   color: var(--text-secondary);
+}
+
+/*
+ * Legenda levo, radnja desno. Kad nema mesta (telefon), radnja prelazi u novi
+ * red, uz desnu ivicu.
+ */
+.chart-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.25rem;
+}
+
+.chart-footer__action {
+  margin-left: auto;
+}
+
+.analytics-chart--empty + .chart-footer {
+  margin-top: 0.75rem;
 }
 
 .chart-legend--top {

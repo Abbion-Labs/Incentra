@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import type { EvaluatorAnalytics } from '../../api/types';
 import { useIntl } from '../../i18n';
 import type { ComparisonStatus } from '../../utils/ratingShares';
@@ -70,6 +70,8 @@ interface EvaluatorAnalyticsViewProps {
   /** Statusi ocena u poređenju raspodele; čuva ih stranica, kao i godinu. */
   comparisonStatuses: ComparisonStatus[];
   onComparisonStatusesChange: (statuses: ComparisonStatus[]) => void;
+  /** Radnja u donjem desnom uglu poređenja, npr. kontroloru vraćanje na doradu. */
+  comparisonAction?: ReactNode;
 }
 
 export function EvaluatorAnalyticsView({
@@ -78,6 +80,7 @@ export function EvaluatorAnalyticsView({
   onYearChange,
   comparisonStatuses,
   onComparisonStatusesChange,
+  comparisonAction,
 }: EvaluatorAnalyticsViewProps) {
   const { formatMessage } = useIntl();
   const yearOptions = useMemo(() => {
@@ -219,6 +222,7 @@ export function EvaluatorAnalyticsView({
             thisYearStatuses={comparisonStatuses}
             previousYear={analytics.previousYear}
             year={analytics.year}
+            footerAction={comparisonAction}
           />
         </section>
       </div>

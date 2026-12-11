@@ -123,6 +123,20 @@ public sealed class ReturnEvaluationForRevisionRequest
     public string RevisionComment { get; init; } = string.Empty;
 }
 
+public sealed class ReturnEvaluationsForRevisionRequest
+{
+    public IReadOnlyList<EvaluationVersionItem> Evaluations { get; init; } = [];
+
+    public string RevisionComment { get; init; } = string.Empty;
+}
+
+public sealed class EvaluationVersionItem
+{
+    public long Id { get; init; }
+
+    public int Version { get; init; }
+}
+
 public sealed class SaveEvaluationPlanningDraftRequest
 {
     public int Version { get; init; }
