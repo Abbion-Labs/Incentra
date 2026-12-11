@@ -321,8 +321,13 @@ export interface DescriptiveRatingComparisonItem {
   code: string;
   name: string;
   previousYearCount: number;
+  /** Udeo među ocenama prošle godine, u procentima. */
+  previousYearPercentage: number;
   thisYearCount: number;
-  recommendedCount: number;
+  /** Udeo među ocenama ove godine, u procentima. */
+  thisYearPercentage: number;
+  /** Preporučeni udeo, u procentima; isti za obe godine. */
+  recommendedPercentage: number;
   sortOrder: number;
 }
 
