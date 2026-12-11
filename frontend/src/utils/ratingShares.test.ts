@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DescriptiveRatingComparisonItem } from '../api/types';
-import { DEFAULT_COMPARISON_STATUSES, buildRatingShares } from './ratingShares';
+import { COMPARISON_STATUSES, buildRatingShares } from './ratingShares';
 
 function rating(
   id: number,
@@ -34,18 +34,19 @@ const items = [
 ];
 
 describe('buildRatingShares', () => {
-  it('compares the shares of sent evaluations by default', () => {
-    const shares = buildRatingShares(items, DEFAULT_COMPARISON_STATUSES);
+  it('compares every status by default, returned evaluations included', () => {
+    const shares = buildRatingShares(items, COMPARISON_STATUSES);
 
     expect(shares.previousTotal).toBe(40);
-    expect(shares.currentTotal).toBe(20);
+    expect(shares.currentTotal).toBe(24);
     expect(shares.rows[0]).toMatchObject({
       previousYearCount: 30,
-      thisYearCount: 16,
+      thisYearCount: 20,
       previousYearPercentage: 75,
-      thisYearPercentage: 80,
+      thisYearPercentage: 83.3,
       recommendedPercentage: 70,
     });
+    expect(shares.rows[1].thisYearPercentage).toBe(16.7);
   });
 
   it('counts only the chosen statuses, in the shares and in the totals', () => {
@@ -56,14 +57,16 @@ describe('buildRatingShares', () => {
     expect(shares.rows[1].thisYearCount).toBe(2);
   });
 
-  it('counts returned evaluations once they are chosen', () => {
+  it('leaves returned evaluations out once they are switched off', () => {
     const shares = buildRatingShares(items, [
-      ...DEFAULT_COMPARISON_STATUSES,
-      'Returned',
+      'Submitted',
+      'UnderReview',
+      'Approved',
     ]);
 
-    expect(shares.currentTotal).toBe(24);
-    expect(shares.rows[0].thisYearCount).toBe(20);
+    expect(shares.currentTotal).toBe(20);
+    expect(shares.rows[0].thisYearCount).toBe(16);
+    expect(shares.rows[0].thisYearPercentage).toBe(80);
   });
 
   it('gives zero shares when no evaluation has a chosen status', () => {
