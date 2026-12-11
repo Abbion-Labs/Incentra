@@ -3,7 +3,10 @@ import type {
   EvaluationStatusCount,
 } from '../api/types';
 
-/** Statusi ocena koji mogu da uđu u poređenje raspodele; nacrti ne ulaze. */
+/**
+ * Statusi ocena koji mogu da uđu u poređenje raspodele; podrazumevano su
+ * izabrani svi. Nacrti ne ulaze.
+ */
 export const COMPARISON_STATUSES = [
   'Submitted',
   'UnderReview',
@@ -12,16 +15,6 @@ export const COMPARISON_STATUSES = [
 ] as const;
 
 export type ComparisonStatus = (typeof COMPARISON_STATUSES)[number];
-
-/**
- * Poslate ocene. Vraćena ocena je ponovo kod ocenjivača i njena opisna ocena
- * još može da se promeni, pa se uključuje samo kad se izabere.
- */
-export const DEFAULT_COMPARISON_STATUSES: readonly ComparisonStatus[] = [
-  'Submitted',
-  'UnderReview',
-  'Approved',
-];
 
 export interface RatingShareRow {
   descriptiveRatingId: number;

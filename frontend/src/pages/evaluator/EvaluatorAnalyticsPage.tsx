@@ -6,7 +6,7 @@ import { LoadingEmpty } from '../../components/common/LoadingEmpty';
 import { EvaluatorAnalyticsView } from '../../components/analytics/EvaluatorAnalyticsView';
 import { useToast } from '../../hooks';
 import {
-  DEFAULT_COMPARISON_STATUSES,
+  COMPARISON_STATUSES,
   type ComparisonStatus,
 } from '../../utils/ratingShares';
 import { currentYear } from '../../utils/status';
@@ -18,7 +18,7 @@ export function EvaluatorAnalyticsPage() {
   const [year, setYear] = useState(currentYear);
   const [comparisonStatuses, setComparisonStatuses] = useState<
     ComparisonStatus[]
-  >([...DEFAULT_COMPARISON_STATUSES]);
+  >([...COMPARISON_STATUSES]);
   const [analytics, setAnalytics] = useState<EvaluatorAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
 
