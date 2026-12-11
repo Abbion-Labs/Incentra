@@ -74,6 +74,79 @@ public sealed class EvaluationNotificationService : IEvaluationNotificationServi
             linkPath: id => $"/evaluator/evaluations/{id}",
             cancellationToken);
 
+    public async Task NotifyManyReturnedForRevisionAsync(
+        IReadOnlyCollection<long> evaluationIds,
+        string revisionComment,
+        CancellationToken cancellationToken)
+    {
+        var evaluations = new List<Domain.Entities.Evaluation.Evaluation>(evaluationIds.Count);
+        foreach (var evaluationId in evaluationIds)
+        {
+            var evaluation = await this.evaluationRepository.FindByIdAsync(evaluationId, cancellationToken);
+            if (evaluation is null)
+            {
+                this.logger.LogWarning("Evaluation {EvaluationId} not found for email notification", evaluationId);
+                continue;
+            }
+
+            evaluations.Add(evaluation);
+        }
+
+        foreach (var group in evaluations.GroupBy(evaluation => evaluation.EvaluatorEmployeeId))
+        {
+            // One evaluation for this evaluator reads best as the usual email.
+            if (group.Count() == 1)
+            {
+                await this.NotifyReturnedForRevisionAsync(group.First().Id, revisionComment, cancellationToken);
+                continue;
+            }
+
+            await this.SendManyReturnedAsync(group.Key, group.ToList(), revisionComment, cancellationToken);
+        }
+    }
+
+    private async Task SendManyReturnedAsync(
+        long evaluatorEmployeeId,
+        IReadOnlyList<Domain.Entities.Evaluation.Evaluation> evaluations,
+        string revisionComment,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var user = await this.userRepository.FindByEmployeeIdAsync(evaluatorEmployeeId, cancellationToken);
+            if (user is null || !user.IsActive || !user.EmailNotificationsEnabled)
+            {
+                return;
+            }
+
+            var baseUrl = this.emailSettings.FrontendBaseUrl.TrimEnd('/');
+            var items = string.Concat(evaluations
+                .OrderBy(evaluation => evaluation.Year)
+                .ThenBy(evaluation => evaluation.Quarter)
+                .ThenBy(evaluation => evaluation.Employee.FullName)
+                .Select(evaluation =>
+                    $"""<li><a href="{baseUrl}/evaluator/evaluations/{evaluation.Id}">{System.Net.WebUtility.HtmlEncode(evaluation.Employee.FullName)}, Q{evaluation.Quarter}/{evaluation.Year}</a></li>"""));
+            var body =
+                $"""
+                <p>Zdravo,</p>
+                <p>Kontrolor je vratio na doradu {evaluations.Count} vaših ocena:</p>
+                <ul>{items}</ul>
+                <p><strong>Komentar kontrolora:</strong></p>
+                <p>{System.Net.WebUtility.HtmlEncode(revisionComment)}</p>
+                """;
+
+            await this.emailSender.SendAsync(user.Email, "Ocene vraćene na doradu", body, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogError(
+                ex,
+                "Failed to send return notification for {Count} evaluations of evaluator {EmployeeId}",
+                evaluations.Count,
+                evaluatorEmployeeId);
+        }
+    }
+
     private async Task SendAsync(
         long evaluationId,
         Func<Domain.Entities.Evaluation.Evaluation, long?> recipientEmployeeIdSelector,

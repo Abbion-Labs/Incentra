@@ -23,4 +23,13 @@ public sealed class FakeEvaluationNotificationService : IEvaluationNotificationS
         this.Calls.Add($"returned:{evaluationId}:{revisionComment}");
         return Task.CompletedTask;
     }
+
+    public Task NotifyManyReturnedForRevisionAsync(
+        IReadOnlyCollection<long> evaluationIds,
+        string revisionComment,
+        CancellationToken cancellationToken)
+    {
+        this.Calls.Add($"returned-many:{string.Join(",", evaluationIds)}:{revisionComment}");
+        return Task.CompletedTask;
+    }
 }

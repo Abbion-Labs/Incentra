@@ -2,11 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api } from '../../api/client';
 import type { EvaluatorAnalytics } from '../../api/types';
+import { useAuth } from '../../auth/AuthContext';
 import { AppLayout } from '../../components/AppLayout';
 import { LoadingEmpty } from '../../components/common/LoadingEmpty';
 import { EvaluatorAnalyticsView } from '../../components/analytics/EvaluatorAnalyticsView';
+import { ReturnPendingButton } from '../../components/analytics/ReturnPendingEvaluations';
+import { useReturnPendingEvaluations } from '../../components/analytics/useReturnPendingEvaluations';
 import {
-  COMPARISON_STATUSES,
+  CONTROLLER_COMPARISON_STATUSES,
   type ComparisonStatus,
 } from '../../utils/ratingShares';
 import { currentYear } from '../../utils/status';
@@ -16,11 +19,12 @@ import { useIntl } from '../../i18n';
 export function ControllerEvaluatorAnalyticsPage() {
   const { formatMessage } = useIntl();
   const toast = useToast();
+  const { activeRole } = useAuth();
   const { evaluatorEmployeeId } = useParams<{ evaluatorEmployeeId: string }>();
   const [year, setYear] = useState(currentYear);
   const [comparisonStatuses, setComparisonStatuses] = useState<
     ComparisonStatus[]
-  >([...COMPARISON_STATUSES]);
+  >([...CONTROLLER_COMPARISON_STATUSES]);
   const [analytics, setAnalytics] = useState<EvaluatorAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -48,6 +52,14 @@ export function ControllerEvaluatorAnalyticsPage() {
     load();
   }, [load]);
 
+  // Vraćanje na doradu je odluka kontrolora; admin analitiku samo gleda.
+  const returnPending = useReturnPendingEvaluations(
+    activeRole === 'CONTROLLER' ? evaluatorEmployeeId : undefined,
+    year,
+    load,
+  );
+  const pendingCount = returnPending.count;
+
   const evaluatorName =
     analytics?.evaluatorFullName ?? formatMessage({ id: 'admin.evaluators' });
 
@@ -69,8 +81,17 @@ export function ControllerEvaluatorAnalyticsPage() {
           onYearChange={setYear}
           comparisonStatuses={comparisonStatuses}
           onComparisonStatusesChange={setComparisonStatuses}
+          comparisonAction={
+            pendingCount === null ? null : (
+              <ReturnPendingButton
+                count={pendingCount}
+                onOpen={returnPending.open}
+              />
+            )
+          }
         />
       )}
+      {returnPending.dialog}
     </AppLayout>
   );
 }

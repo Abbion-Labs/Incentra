@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { DescriptiveRatingComparisonItem } from '../../../api/types';
 import { ChartTooltip } from '../../../components/charts/ChartTooltip';
 import {
@@ -22,6 +22,8 @@ interface RatingShareComparisonChartProps {
   thisYearStatuses: readonly string[];
   previousYear: number;
   year: number;
+  /** Radnja u donjem desnom uglu, pored legende (npr. vraćanje na doradu). */
+  footerAction?: ReactNode;
 }
 
 // The axis is in percent: it steps by 5, 10, 20 or 25 points, the smallest
@@ -70,6 +72,7 @@ export function RatingShareComparisonChart({
   thisYearStatuses,
   previousYear,
   year,
+  footerAction,
 }: RatingShareComparisonChartProps) {
   const { formatMessage } = useIntl();
   const { ref, width, nodeRef } = useElementWidth<HTMLDivElement>();
@@ -105,9 +108,16 @@ export function RatingShareComparisonChart({
 
   if (items.length === 0) {
     return (
-      <div className="analytics-chart analytics-chart--empty">
-        <p>{formatMessage({ id: 'charts.noRatingComparisonData' })}</p>
-      </div>
+      <>
+        <div className="analytics-chart analytics-chart--empty">
+          <p>{formatMessage({ id: 'charts.noRatingComparisonData' })}</p>
+        </div>
+        {footerAction && (
+          <div className="chart-footer">
+            <div className="chart-footer__action">{footerAction}</div>
+          </div>
+        )}
+      </>
     );
   }
 
@@ -424,38 +434,43 @@ export function RatingShareComparisonChart({
         )}
       </div>
 
-      <ul className="chart-legend">
-        <li>
-          <span
-            className="chart-legend__swatch"
-            style={{ background: PREVIOUS_YEAR_COLOR }}
-            aria-hidden
-          />
-          {formatMessage(
-            { id: 'charts.yearWithTotal' },
-            { year: previousYear, total: previousTotal },
-          )}
-        </li>
-        <li>
-          <span
-            className="chart-legend__swatch"
-            style={{ background: THIS_YEAR_COLOR }}
-            aria-hidden
-          />
-          {formatMessage(
-            { id: 'charts.yearWithTotal' },
-            { year, total: currentTotal },
-          )}
-        </li>
-        <li>
-          <span
-            className="chart-legend__line"
-            style={{ background: RECOMMENDED_COLOR }}
-            aria-hidden
-          />
-          {recommendedLabel}
-        </li>
-      </ul>
+      <div className="chart-footer">
+        <ul className="chart-legend">
+          <li>
+            <span
+              className="chart-legend__swatch"
+              style={{ background: PREVIOUS_YEAR_COLOR }}
+              aria-hidden
+            />
+            {formatMessage(
+              { id: 'charts.yearWithTotal' },
+              { year: previousYear, total: previousTotal },
+            )}
+          </li>
+          <li>
+            <span
+              className="chart-legend__swatch"
+              style={{ background: THIS_YEAR_COLOR }}
+              aria-hidden
+            />
+            {formatMessage(
+              { id: 'charts.yearWithTotal' },
+              { year, total: currentTotal },
+            )}
+          </li>
+          <li>
+            <span
+              className="chart-legend__line"
+              style={{ background: RECOMMENDED_COLOR }}
+              aria-hidden
+            />
+            {recommendedLabel}
+          </li>
+        </ul>
+        {footerAction && (
+          <div className="chart-footer__action">{footerAction}</div>
+        )}
+      </div>
     </div>
   );
 }

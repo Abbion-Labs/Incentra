@@ -237,4 +237,19 @@ public sealed class EvaluationsController : ControllerBase
 
         return result.IsSuccess ? this.Ok(result.Value) : this.BadRequest(new { error = result.Error });
     }
+
+    [HttpPost("return-for-revision")]
+    [Authorize(Roles = "CONTROLLER")]
+    public async Task<IActionResult> ReturnManyForRevision(
+        [FromBody] ReturnEvaluationsForRevisionRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await this.mediator.Send(
+            new ReturnEvaluationsForRevisionCommand(
+                request.Evaluations.Select(item => new EvaluationVersionReference(item.Id, item.Version)).ToList(),
+                request.RevisionComment),
+            cancellationToken);
+
+        return result.IsSuccess ? this.Ok(result.Value) : this.BadRequest(new { error = result.Error });
+    }
 }

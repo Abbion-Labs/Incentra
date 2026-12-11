@@ -62,6 +62,78 @@ public class ControllerDecisionIntegrationTests
     }
 
     [Fact]
+    public async Task ReturnManyForRevision_ReturnsEveryEvaluationWithTheComment()
+    {
+        var evaluator = await this.CreateClientAsync(TestCredentials.EvaluatorEmail, TestCredentials.EvaluatorPassword);
+        var controller = await this.CreateClientAsync(TestCredentials.ControllerEmail, TestCredentials.ControllerPassword);
+        var first = await SubmitEvaluationAsync(evaluator, year: 2033, quarter: 1);
+        var second = await SubmitEvaluationAsync(evaluator, year: 2033, quarter: 2);
+
+        var response = await controller.PostAsJsonAsync("/api/evaluations/return-for-revision", new
+        {
+            evaluations = new[]
+            {
+                new { id = first.Id, version = first.Version },
+                new { id = second.Id, version = second.Version },
+            },
+            revisionComment = "Raspodela ocena ne odgovara",
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("returnedCount").GetInt32().Should().Be(2);
+        foreach (var id in new[] { first.Id, second.Id })
+        {
+            var evaluation = await controller.GetFromJsonAsync<JsonElement>($"/api/evaluations/{id}");
+            evaluation.GetProperty("status").GetString().Should().Be("Returned");
+            evaluation.GetProperty("controllerComment").GetString().Should().Be("Raspodela ocena ne odgovara");
+            (await LatestStepsAsync(controller, id, 2)).Should().Equal("UnderReview>Returned", "Submitted>UnderReview");
+        }
+    }
+
+    [Fact]
+    public async Task ReturnManyForRevision_OneChangedMeanwhile_ReturnsNone()
+    {
+        var evaluator = await this.CreateClientAsync(TestCredentials.EvaluatorEmail, TestCredentials.EvaluatorPassword);
+        var controller = await this.CreateClientAsync(TestCredentials.ControllerEmail, TestCredentials.ControllerPassword);
+        var first = await SubmitEvaluationAsync(evaluator, year: 2033, quarter: 3);
+        var second = await SubmitEvaluationAsync(evaluator, year: 2033, quarter: 4);
+
+        // The first one goes through before the second fails on its stale version: neither may be saved.
+        var response = await controller.PostAsJsonAsync("/api/evaluations/return-for-revision", new
+        {
+            evaluations = new[]
+            {
+                new { id = first.Id, version = first.Version },
+                new { id = second.Id, version = second.Version - 1 },
+            },
+            revisionComment = "Raspodela ocena ne odgovara",
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error").GetString().Should().Be("vn-0024");
+        foreach (var (id, version) in new[] { first, second })
+        {
+            var evaluation = await evaluator.GetFromJsonAsync<JsonElement>($"/api/evaluations/{id}");
+            evaluation.GetProperty("status").GetString().Should().Be("Submitted");
+            evaluation.GetProperty("version").GetInt32().Should().Be(version);
+        }
+    }
+
+    [Fact]
+    public async Task ReturnManyForRevision_AsEvaluator_IsForbidden()
+    {
+        var evaluator = await this.CreateClientAsync(TestCredentials.EvaluatorEmail, TestCredentials.EvaluatorPassword);
+
+        var response = await evaluator.PostAsJsonAsync("/api/evaluations/return-for-revision", new
+        {
+            evaluations = new[] { new { id = 1L, version = 1 } },
+            revisionComment = "Raspodela ocena ne odgovara",
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
     public async Task BucketCounts_MatchTheListBehindEachTab()
     {
         var evaluator = await this.CreateClientAsync(TestCredentials.EvaluatorEmail, TestCredentials.EvaluatorPassword);

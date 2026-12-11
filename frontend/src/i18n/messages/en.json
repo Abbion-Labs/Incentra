@@ -453,6 +453,13 @@
     }
   },
   "controller": {
+    "returnPending": {
+      "button": "Return all for revision ({count})",
+      "dialogTitle": "Return evaluations for revision",
+      "dialogMessage": "{year} evaluations going back to the evaluator: {count}. They all get the same comment.",
+      "commentPlaceholder": "Explain what the evaluator should check and correct...",
+      "success": "The evaluations were returned to the evaluator for revision ({count})."
+    },
     "decisionComment": "Controller comment",
     "decisionCommentHint": "Optional on approval, required when you return the evaluation for revision.",
     "decisionCommentPlaceholder": "When returning, explain what the evaluator should correct...",
