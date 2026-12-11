@@ -3,6 +3,7 @@ import type {
   EvaluationSummary,
   RatingLevel,
 } from '../api/types';
+import { isWithEvaluator } from './status';
 
 export const NOT_RATED_VALUE = 0;
 
@@ -54,7 +55,7 @@ export function formatSummaryAverage(
 ): string {
   if (ev.hasIncompleteRatings) return '/';
   if (
-    ev.status === 'Draft' &&
+    isWithEvaluator(ev.status) &&
     (ev.goalCount ?? 0) > 0 &&
     ev.overallAverage == null
   )
@@ -73,7 +74,7 @@ export function summaryDescriptiveRatingName(
 export function formatDetailAverage(detail: EvaluationDetail): string {
   if (detailHasIncompleteRatings(detail)) return '/';
   if (
-    detail.status === 'Draft' &&
+    isWithEvaluator(detail.status) &&
     detail.goals.length > 0 &&
     detail.overallAverage == null
   )

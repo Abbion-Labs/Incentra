@@ -356,7 +356,7 @@
       "editEmployee": "Edit employee",
       "addEmployee": "Add employee",
       "educationLevel": "Education level",
-      "reassignConfirm": "The employee gets a new evaluator.\n\nDraft evaluations moving to the new evaluator: {drafts}\nSubmitted evaluations staying with the current evaluator until the controller returns them for revision: {submitted}\n\nDo you want to continue?",
+      "reassignConfirm": "The employee gets a new evaluator.\n\nDraft and returned evaluations moving to the new evaluator: {drafts}\nSubmitted evaluations staying with the current evaluator until the controller returns them for revision: {submitted}\n\nDo you want to continue?",
       "unlinkAccount": "Unlink account",
       "unlinkHint": "An account is unlinked only to correct a mistake, and only once it has none of the Employee, Evaluator and Controller roles.",
       "unlinkOnSave": "The account will be unlinked when you save."
