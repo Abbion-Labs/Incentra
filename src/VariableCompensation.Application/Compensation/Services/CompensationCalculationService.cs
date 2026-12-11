@@ -6,7 +6,7 @@ namespace VariableCompensation.Application.Compensation.Services;
 
 public sealed class CompensationCalculationService
 {
-    public const string FormulaVersion = "v2-diploma";
+    public const string FormulaVersion = "v3-salary";
 
     public sealed class EmployeeCalculationInput
     {
@@ -20,9 +20,7 @@ public sealed class CompensationCalculationService
 
         public decimal OverallAverage { get; init; }
 
-        public int Points { get; init; }
-
-        public decimal SalaryPerPoint { get; init; }
+        public decimal FixedSalary { get; init; }
 
         public decimal Ponder { get; init; }
     }
@@ -35,7 +33,7 @@ public sealed class CompensationCalculationService
 
         public decimal NormalizedZScore { get; init; }
 
-        public decimal NormalizedPoints { get; init; }
+        public decimal NormalizedSalary { get; init; }
 
         public decimal CompensationWithoutSalary { get; init; }
 
@@ -55,8 +53,7 @@ public sealed class CompensationCalculationService
         IReadOnlyList<EvaluationEntity> evaluations,
         VariableCompensationParameters parameters,
         bool requireAllQuarters,
-        int points,
-        decimal salaryPerPoint)
+        decimal fixedSalary)
     {
         if (evaluations.Count == 0)
         {
@@ -74,14 +71,9 @@ public sealed class CompensationCalculationService
             return (null, $"Employee {employee.FullName} is missing valid quarterly evaluations for compensation ({eligible.Count}/4).");
         }
 
-        if (points <= 0)
+        if (fixedSalary <= 0)
         {
-            return (null, $"Employee {employee.FullName} has no configured points.");
-        }
-
-        if (salaryPerPoint <= 0)
-        {
-            return (null, $"Employee {employee.FullName} has no configured salary per point.");
+            return (null, $"Employee {employee.FullName} has no configured salary.");
         }
 
         var goalsAverage = eligible.Average(e => e.GoalsAverage!.Value);
@@ -96,8 +88,7 @@ public sealed class CompensationCalculationService
             GoalsAverage = Math.Round(goalsAverage, 4),
             MeasuresAverage = Math.Round(measuresAverage, 4),
             OverallAverage = Math.Round(overallAverage, 4),
-            Points = points,
-            SalaryPerPoint = salaryPerPoint,
+            FixedSalary = fixedSalary,
             Ponder = Math.Round(ponder, 6)
         }, null);
     }
@@ -137,42 +128,42 @@ public sealed class CompensationCalculationService
             return Array.Empty<EmployeeCalculationOutput>();
         }
 
-        var pointsList = inputs.Select(i => i.Points).ToList();
-        var meanPoints = (decimal)pointsList.Average();
-        var variance = CalculateVariance(pointsList, meanPoints);
-        var maxPoints = pointsList.Max();
-        var maxPointsSafe = maxPoints > 0 ? maxPoints : 1;
+        var salaries = inputs.Select(i => i.FixedSalary).ToList();
+        var meanSalary = salaries.Average();
+        var standardDeviation = CalculateStandardDeviation(salaries, meanSalary);
+        var maxSalary = salaries.Max();
+        var maxDeviation = maxSalary - meanSalary;
 
         var ponders = inputs.Select(i => i.Ponder).ToList();
         var ponderSum = ponders.Sum();
 
         var intermediate = inputs.Select((input, index) =>
         {
-            var zScore = variance > 0 ? (input.Points - meanPoints) / variance : 0m;
+            var deviation = input.FixedSalary - meanSalary;
             return new
             {
                 Input = input,
-                ZScore = Math.Round(zScore, 6),
-                NormalizedPoints = Math.Round((decimal)input.Points / maxPointsSafe, 6),
+                ZScore = standardDeviation > 0 ? Math.Round(deviation / standardDeviation, 6) : 0m,
+
+                // The z-score over the highest one. The standard deviation cancels out, so the share of the pool
+                // does not pick up the rounding of the stored z-scores.
+                NormalizedZScore = maxDeviation > 0 ? deviation / maxDeviation : 0m,
+                NormalizedSalary = maxSalary > 0 ? Math.Round(input.FixedSalary / maxSalary, 6) : 0m,
                 CompensationWithoutSalary = ponderSum != 0
                     ? Math.Round(parameters.MonetaryPool * input.Ponder / ponderSum, 2)
                     : 0m
             };
         }).ToList();
 
-        var maxZScore = intermediate.Max(x => x.ZScore);
-        var maxZScoreSafe = maxZScore != 0 ? maxZScore : 1m;
-
         var withAq = intermediate.Select(item =>
         {
-            var normalizedZ = item.ZScore / maxZScoreSafe;
-            var aq = item.Input.Ponder * (1m + normalizedZ * parameters.DependencyWeight);
+            var aq = item.Input.Ponder * (1m + item.NormalizedZScore * parameters.DependencyWeight);
             return new
             {
                 item.Input,
                 item.ZScore,
-                NormalizedZScore = Math.Round(normalizedZ, 6),
-                item.NormalizedPoints,
+                NormalizedZScore = Math.Round(item.NormalizedZScore, 6),
+                item.NormalizedSalary,
                 item.CompensationWithoutSalary,
                 Aq = Math.Round(aq, 6)
             };
@@ -186,9 +177,8 @@ public sealed class CompensationCalculationService
                 ? Math.Round(item.Aq / aqSum * parameters.MonetaryPool, 2)
                 : 0m;
             var monthly = Math.Round(net / 12m, 2);
-            var fixedMonthlySalary = item.Input.Points * item.Input.SalaryPerPoint;
-            var compensationPercent = fixedMonthlySalary > 0
-                ? Math.Round(monthly / fixedMonthlySalary, 6)
+            var compensationPercent = item.Input.FixedSalary > 0
+                ? Math.Round(monthly / item.Input.FixedSalary, 6)
                 : 0m;
 
             return new EmployeeCalculationOutput
@@ -196,7 +186,7 @@ public sealed class CompensationCalculationService
                 Input = item.Input,
                 ZScore = item.ZScore,
                 NormalizedZScore = item.NormalizedZScore,
-                NormalizedPoints = item.NormalizedPoints,
+                NormalizedSalary = item.NormalizedSalary,
                 CompensationWithoutSalary = item.CompensationWithoutSalary,
                 Aq = item.Aq,
                 NetCompensation = net,
@@ -207,13 +197,14 @@ public sealed class CompensationCalculationService
         }).ToList();
     }
 
-    private static decimal CalculateVariance(IReadOnlyList<int> values, decimal mean)
+    private static decimal CalculateStandardDeviation(IReadOnlyList<decimal> values, decimal mean)
     {
         if (values.Count == 0)
         {
             return 0m;
         }
 
-        return values.Sum(v => (v - mean) * (v - mean)) / values.Count;
+        var variance = values.Sum(v => (v - mean) * (v - mean)) / values.Count;
+        return (decimal)Math.Sqrt((double)variance);
     }
 }

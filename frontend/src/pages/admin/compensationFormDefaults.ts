@@ -15,9 +15,7 @@ export const DEFAULT_COMPENSATION_PARAMS = {
 /** Vrednosti samo za simulaciju na grafikonu — ne čuvaju se u bazi */
 
 export const DEFAULT_PREVIEW_PROFILE = {
-  referencePoints: '100',
-
-  referenceSalaryPerPoint: '1000',
+  referenceSalary: '100000',
 } as const;
 
 export const COMPENSATION_FIELD_HINT_KEYS = {
@@ -38,7 +36,5 @@ export const COMPENSATION_FIELD_HINT_KEYS = {
 
   allowNegativeVariable: 'admin.compensation.hints.allowNegativeVariable',
 
-  referencePoints: 'admin.compensation.hints.referencePoints',
-
-  referenceSalaryPerPoint: 'admin.compensation.hints.referenceSalaryPerPoint',
+  referenceSalary: 'admin.compensation.hints.referenceSalary',
 } as const;

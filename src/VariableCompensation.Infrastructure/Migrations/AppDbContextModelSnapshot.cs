@@ -175,6 +175,10 @@ namespace VariableCompensation.Infrastructure.Migrations
                     b.Property<long>("EmployeeId")
                         .HasColumnType("bigint");
 
+                    b.Property<decimal>("FixedSalary")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<string>("FormulaVersion")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -199,7 +203,7 @@ namespace VariableCompensation.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
-                    b.Property<decimal>("NormalizedPoints")
+                    b.Property<decimal>("NormalizedSalary")
                         .HasPrecision(18, 6)
                         .HasColumnType("numeric(18,6)");
 
@@ -214,14 +218,7 @@ namespace VariableCompensation.Infrastructure.Migrations
                     b.Property<long>("ParametersId")
                         .HasColumnType("bigint");
 
-                    b.Property<int>("Points")
-                        .HasColumnType("integer");
-
                     b.Property<decimal>("QuarterlyCompensation")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
-
-                    b.Property<decimal>("SalaryPointsValue")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
@@ -680,14 +677,11 @@ namespace VariableCompensation.Infrastructure.Migrations
                     b.Property<long>("EmployeeId")
                         .HasColumnType("bigint");
 
-                    b.Property<byte[]>("EncryptedSalaryPerPoint")
+                    b.Property<byte[]>("EncryptedSalary")
                         .IsRequired()
                         .HasColumnType("bytea");
 
                     b.Property<int>("KeyVersion")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("Points")
                         .HasColumnType("integer");
 
                     b.Property<DateTime>("UpdatedAt")

@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { previewCompensationByRating } from './compensationPreview';
+
+const params = {
+  acceptablePerformanceRating: 2.5,
+  dependencyWeight: 1,
+  exponent: 1.5,
+  allowNegativeVariable: false,
+  referenceSalary: 100000,
+};
+
+describe('previewCompensationByRating', () => {
+  it('shares out a yearly reference salary among the ratings above the threshold', () => {
+    const preview = previewCompensationByRating(params);
+
+    expect(preview.map((point) => point.rating)).toEqual([1, 2, 3, 4, 5]);
+    expect(preview[0].annualVariable).toBe(0);
+    expect(preview[1].annualVariable).toBe(0);
+    // Ponderi 0,5^1,5, 1,5^1,5 i 2,5^1,5 od ukupno 6,1435; fond je 100.000 × 12.
+    expect(preview[2].annualVariable).toBeCloseTo(69058.82, 1);
+    expect(preview[3].annualVariable).toBeCloseTo(358840.14, 1);
+    expect(preview[4].annualVariable).toBeCloseTo(772101.04, 1);
+    expect(
+      preview.reduce((sum, point) => sum + point.annualVariable, 0),
+    ).toBeCloseTo(1200000, 6);
+    expect(preview[4].monthlyVariable).toBeCloseTo(
+      preview[4].annualVariable / 12,
+      6,
+    );
+  });
+
+  it('scales with the reference salary', () => {
+    const base = previewCompensationByRating(params);
+    const doubled = previewCompensationByRating({
+      ...params,
+      referenceSalary: 200000,
+    });
+
+    doubled.forEach((point, index) =>
+      expect(point.annualVariable).toBeCloseTo(
+        base[index].annualVariable * 2,
+        6,
+      ),
+    );
+  });
+});

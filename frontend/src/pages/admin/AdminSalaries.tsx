@@ -27,12 +27,9 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+/** Pare se pišu samo kada ih zarada ima, i tada uvek sa dve decimale. */
 function formatTableAmount(value: number): string {
-  return formatNumber(value, 0, 0);
-}
-
-function monthlySalary(points: number, salaryPerPoint: number): number {
-  return points * salaryPerPoint;
+  return formatNumber(value, 2, Number.isInteger(value) ? 0 : 2);
 }
 
 function formatDisplayDate(iso: string): string {
@@ -71,9 +68,7 @@ export function AdminSalaries() {
 
   const [addEmployeeId, setAddEmployeeId] = useState('');
 
-  const [addPoints, setAddPoints] = useState('');
-
-  const [addSalaryPerPoint, setAddSalaryPerPoint] = useState('');
+  const [addSalary, setAddSalary] = useState('');
 
   const [addEffectiveFrom, setAddEffectiveFrom] = useState(todayIso());
 
@@ -81,9 +76,7 @@ export function AdminSalaries() {
   // Verzija važeće plate sa kojom je izmena otvorena; šalje se uz izmenu.
   const [editingVersion, setEditingVersion] = useState<number | null>(null);
 
-  const [editPoints, setEditPoints] = useState('');
-
-  const [editSalaryPerPoint, setEditSalaryPerPoint] = useState('');
+  const [editSalary, setEditSalary] = useState('');
 
   const [editEffectiveFrom, setEditEffectiveFrom] = useState('');
   // Datum važeće plate koja se menja: isti datum je ispravka, kasniji nova plata.
@@ -228,9 +221,7 @@ export function AdminSalaries() {
   async function saveSalary(
     employeeId: number,
 
-    points: number,
-
-    salaryPerPoint: number,
+    salary: number,
 
     effectiveFrom: string,
 
@@ -243,9 +234,7 @@ export function AdminSalaries() {
       const saved = await api.put<EmployeeSalary>(
         `/api/employee-salaries/${employeeId}`,
         {
-          points,
-
-          salaryPerPoint,
+          salary,
 
           effectiveFrom,
 
@@ -272,9 +261,7 @@ export function AdminSalaries() {
 
       setAddEmployeeId('');
 
-      setAddPoints('');
-
-      setAddSalaryPerPoint('');
+      setAddSalary('');
 
       setAddEffectiveFrom(todayIso());
 
@@ -332,9 +319,7 @@ export function AdminSalaries() {
 
     setEditCurrentFrom(row.effectiveFrom);
 
-    setEditPoints(String(row.points));
-
-    setEditSalaryPerPoint(String(row.salaryPerPoint));
+    setEditSalary(String(row.salary));
 
     setEditEffectiveFrom(todayIso());
 
@@ -348,9 +333,7 @@ export function AdminSalaries() {
 
     setEditCurrentFrom('');
 
-    setEditPoints('');
-
-    setEditSalaryPerPoint('');
+    setEditSalary('');
 
     setEditEffectiveFrom('');
   }
@@ -358,29 +341,17 @@ export function AdminSalaries() {
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
 
-    const points = Number(addPoints);
+    const salary = Number(addSalary);
 
-    const salaryPerPoint = Number(addSalaryPerPoint);
-
-    if (
-      !addEmployeeId ||
-      !points ||
-      points <= 0 ||
-      points > 1000 ||
-      !salaryPerPoint ||
-      salaryPerPoint <= 0
-    ) {
-      toast.warning(
-        formatMessage({ id: 'errors.invalidSalaryEmployeeAndPoints' }),
-      );
+    if (!addEmployeeId || !(salary > 0)) {
+      toast.warning(formatMessage({ id: 'errors.invalidSalaryEmployee' }));
 
       return;
     }
 
     await saveSalary(
       Number(addEmployeeId),
-      points,
-      salaryPerPoint,
+      salary,
       addEffectiveFrom,
       // Dodaje se prva plata: nema prethodne verzije.
       null,
@@ -390,29 +361,15 @@ export function AdminSalaries() {
   async function handleEditSubmit(e: React.FormEvent, employeeId: number) {
     e.preventDefault();
 
-    const points = Number(editPoints);
+    const salary = Number(editSalary);
 
-    const salaryPerPoint = Number(editSalaryPerPoint);
-
-    if (
-      !points ||
-      points <= 0 ||
-      points > 1000 ||
-      !salaryPerPoint ||
-      salaryPerPoint <= 0
-    ) {
-      toast.warning(formatMessage({ id: 'errors.invalidSalaryPoints' }));
+    if (!(salary > 0)) {
+      toast.warning(formatMessage({ id: 'errors.invalidSalary' }));
 
       return;
     }
 
-    await saveSalary(
-      employeeId,
-      points,
-      salaryPerPoint,
-      editEffectiveFrom,
-      editingVersion,
-    );
+    await saveSalary(employeeId, salary, editEffectiveFrom, editingVersion);
   }
 
   return (
@@ -459,48 +416,22 @@ export function AdminSalaries() {
               </div>
 
               <div className="form-row">
-                <label htmlFor="salary-points">
-                  {formatMessage({ id: 'admin.salaries.points' })}
+                <label htmlFor="salary-amount">
+                  {formatMessage({ id: 'common.salary' })} (RSD)
                 </label>
 
                 <input
-                  id="salary-points"
+                  id="salary-amount"
 
                   type="number"
 
                   min="1"
 
-                  max="1000"
+                  step="0.01"
 
-                  step="1"
+                  value={addSalary}
 
-                  value={addPoints}
-
-                  onChange={(e) => setAddPoints(e.target.value)}
-
-                  required
-                />
-              </div>
-
-              <div className="form-row">
-                <label htmlFor="salary-per-point">
-                  {formatMessage({
-                    id: 'admin.salaries.earningsPerPointCurrency',
-                  })}
-                </label>
-
-                <input
-                  id="salary-per-point"
-
-                  type="number"
-
-                  min="1"
-
-                  step="1"
-
-                  value={addSalaryPerPoint}
-
-                  onChange={(e) => setAddSalaryPerPoint(e.target.value)}
+                  onChange={(e) => setAddSalary(e.target.value)}
 
                   required
                 />
@@ -601,17 +532,6 @@ export function AdminSalaries() {
                         {formatMessage({ id: 'evaluation.orgUnitShort' })}
                       </th>
 
-                      <th className="table-col table-col--num">
-                        {formatMessage({ id: 'admin.salaries.points' })}
-                      </th>
-
-                      <th className="table-col table-col--amount">
-                        {formatMessage({
-                          id: 'admin.salaries.earningsPerPoint',
-                        })}{' '}
-                        ({displayCurrency})
-                      </th>
-
                       <th className="table-col table-col--amount">
                         {formatMessage({ id: 'common.salary' })} (
                         {displayCurrency})
@@ -644,7 +564,7 @@ export function AdminSalaries() {
 
                               <td
                                 className="table-col table-col--edit stack-wide"
-                                colSpan={4}
+                                colSpan={2}
                               >
                                 <form
                                   className="inline-form"
@@ -657,44 +577,20 @@ export function AdminSalaries() {
 
                                     min="1"
 
-                                    max="1000"
+                                    step="0.01"
 
-                                    step="1"
-
-                                    value={editPoints}
+                                    value={editSalary}
 
                                     onChange={(e) =>
-                                      setEditPoints(e.target.value)
+                                      setEditSalary(e.target.value)
                                     }
 
                                     required
 
-                                    style={{ maxWidth: '6rem' }}
+                                    style={{ maxWidth: '10rem' }}
 
                                     title={formatMessage({
-                                      id: 'admin.salaries.points',
-                                    })}
-                                  />
-
-                                  <input
-                                    type="number"
-
-                                    min="1"
-
-                                    step="1"
-
-                                    value={editSalaryPerPoint}
-
-                                    onChange={(e) =>
-                                      setEditSalaryPerPoint(e.target.value)
-                                    }
-
-                                    required
-
-                                    style={{ maxWidth: '8rem' }}
-
-                                    title={formatMessage({
-                                      id: 'admin.salaries.earningsPerPoint',
+                                      id: 'common.salary',
                                     })}
                                   />
 
@@ -751,28 +647,10 @@ export function AdminSalaries() {
                               </td>
 
                               <td
-                                className="table-col table-col--num"
-                                data-label={formatMessage({
-                                  id: 'admin.salaries.points',
-                                })}
-                              >
-                                {row.points}
-                              </td>
-
-                              <td
-                                className="table-col table-col--amount"
-                                data-label={`${formatMessage({ id: 'admin.salaries.earningsPerPoint' })} (${displayCurrency})`}
-                              >
-                                {formatTableAmount(row.salaryPerPoint)}
-                              </td>
-
-                              <td
                                 className="table-col table-col--amount"
                                 data-label={`${formatMessage({ id: 'common.salary' })} (${displayCurrency})`}
                               >
-                                {formatTableAmount(
-                                  monthlySalary(row.points, row.salaryPerPoint),
-                                )}
+                                {formatTableAmount(row.salary)}
                               </td>
 
                               <td
@@ -817,7 +695,7 @@ export function AdminSalaries() {
 
                         {historyEmployeeId === row.employeeId && (
                           <tr key={`${row.employeeId}-history`}>
-                            <td colSpan={7} className="stack-wide">
+                            <td colSpan={5} className="stack-wide">
                               {historyLoading ? (
                                 <div className="empty">
                                   {formatMessage({
@@ -829,18 +707,6 @@ export function AdminSalaries() {
                                   <table className="table table--nested">
                                     <thead>
                                       <tr>
-                                        <th className="table-col table-col--num">
-                                          {formatMessage({
-                                            id: 'admin.salaries.points',
-                                          })}
-                                        </th>
-
-                                        <th className="table-col table-col--amount">
-                                          {formatMessage({
-                                            id: 'admin.salaries.earningsPerPoint',
-                                          })}
-                                        </th>
-
                                         <th className="table-col table-col--amount">
                                           {formatMessage({
                                             id: 'common.salary',
@@ -864,23 +730,8 @@ export function AdminSalaries() {
                                     <tbody>
                                       {history.map((h) => (
                                         <tr key={h.id}>
-                                          <td className="table-col table-col--num">
-                                            {h.points}
-                                          </td>
-
                                           <td className="table-col table-col--amount">
-                                            {formatTableAmount(
-                                              h.salaryPerPoint,
-                                            )}
-                                          </td>
-
-                                          <td className="table-col table-col--amount">
-                                            {formatTableAmount(
-                                              monthlySalary(
-                                                h.points,
-                                                h.salaryPerPoint,
-                                              ),
-                                            )}
+                                            {formatTableAmount(h.salary)}
                                           </td>
 
                                           <td className="table-col table-col--period">

@@ -12,9 +12,8 @@ public class EmployeeSalary : IVersioned
 
     public Employee Employee { get; set; } = null!;
 
-    public int Points { get; set; }
-
-    public byte[] EncryptedSalaryPerPoint { get; set; } = [];
+    /// <summary>The fixed monthly salary; see <c>ISensitiveDataEncryptionService</c>.</summary>
+    public byte[] EncryptedSalary { get; set; } = [];
 
     public int KeyVersion { get; set; } = 1;
 

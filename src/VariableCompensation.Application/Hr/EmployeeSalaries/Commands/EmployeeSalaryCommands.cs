@@ -13,8 +13,7 @@ namespace VariableCompensation.Application.Hr.EmployeeSalaries.Commands;
 
 public sealed record UpsertEmployeeSalaryCommand(
     long EmployeeId,
-    int Points,
-    decimal SalaryPerPoint,
+    decimal Salary,
     DateOnly EffectiveFrom,
     string Currency,
     int? Version) : IRequest<Result<EmployeeSalaryResponse>>;
@@ -51,14 +50,9 @@ public sealed class UpsertEmployeeSalaryCommandHandler : IRequestHandler<UpsertE
             return Result.Failure<EmployeeSalaryResponse>(ErrorCodes.Forbidden);
         }
 
-        if (request.Points <= 0 || request.Points > 1000)
+        if (request.Salary <= 0)
         {
-            return Result.Failure<EmployeeSalaryResponse>(ErrorCodes.PointsRangeInvalid);
-        }
-
-        if (request.SalaryPerPoint <= 0)
-        {
-            return Result.Failure<EmployeeSalaryResponse>(ErrorCodes.SalaryPerPointInvalid);
+            return Result.Failure<EmployeeSalaryResponse>(ErrorCodes.SalaryInvalid);
         }
 
         var employee = await this.employeeRepository.FindByIdAsync(request.EmployeeId, cancellationToken);
@@ -67,7 +61,7 @@ public sealed class UpsertEmployeeSalaryCommandHandler : IRequestHandler<UpsertE
             return Result.Failure<EmployeeSalaryResponse>(ErrorCodes.EmployeeNotFound);
         }
 
-        var encryptedSalaryPerPoint = this.encryptionService.EncryptDecimal(request.SalaryPerPoint);
+        var encryptedSalary = this.encryptionService.EncryptDecimal(request.Salary);
         var currency = string.IsNullOrWhiteSpace(request.Currency) ? "RSD" : request.Currency.Trim().ToUpperInvariant();
         var current = await this.salaryRepository.FindCurrentByEmployeeIdForUpdateAsync(request.EmployeeId, cancellationToken);
 
@@ -94,8 +88,7 @@ public sealed class UpsertEmployeeSalaryCommandHandler : IRequestHandler<UpsertE
             saved = new EmployeeSalary
             {
                 EmployeeId = request.EmployeeId,
-                Points = request.Points,
-                EncryptedSalaryPerPoint = encryptedSalaryPerPoint,
+                EncryptedSalary = encryptedSalary,
                 Currency = currency,
                 EffectiveFrom = request.EffectiveFrom,
                 EffectiveTo = null,
@@ -113,9 +106,8 @@ public sealed class UpsertEmployeeSalaryCommandHandler : IRequestHandler<UpsertE
         }
         else
         {
-            var currentSalaryPerPoint = this.encryptionService.DecryptDecimal(current.EncryptedSalaryPerPoint);
-            if (current.Points == request.Points
-                && currentSalaryPerPoint == request.SalaryPerPoint
+            var currentSalary = this.encryptionService.DecryptDecimal(current.EncryptedSalary);
+            if (currentSalary == request.Salary
                 && current.EffectiveFrom == request.EffectiveFrom
                 && current.Currency == currency)
             {
@@ -125,8 +117,7 @@ public sealed class UpsertEmployeeSalaryCommandHandler : IRequestHandler<UpsertE
             {
                 // The same date corrects the salary in force, a typo say, rather than starting a new one: a new
                 // record would leave the wrong value in the history as if it had applied for a day.
-                current.Points = request.Points;
-                current.EncryptedSalaryPerPoint = encryptedSalaryPerPoint;
+                current.EncryptedSalary = encryptedSalary;
                 current.Currency = currency;
                 current.UpdatedAt = DateTime.UtcNow;
                 current.UpdatedByUserId = this.currentUserService.UserId;
@@ -159,8 +150,7 @@ public sealed class UpsertEmployeeSalaryCommandHandler : IRequestHandler<UpsertE
                 saved = new EmployeeSalary
                 {
                     EmployeeId = request.EmployeeId,
-                    Points = request.Points,
-                    EncryptedSalaryPerPoint = encryptedSalaryPerPoint,
+                    EncryptedSalary = encryptedSalary,
                     Currency = currency,
                     EffectiveFrom = request.EffectiveFrom,
                     EffectiveTo = null,
@@ -187,8 +177,7 @@ public sealed class UpsertEmployeeSalaryCommandHandler : IRequestHandler<UpsertE
             EmployeeId = request.EmployeeId,
             EmployeeFullName = employee.FullName,
             OrganizationUnitName = employee.OrganizationUnit?.Name ?? string.Empty,
-            Points = saved.Points,
-            SalaryPerPoint = request.SalaryPerPoint,
+            Salary = request.Salary,
             Currency = saved.Currency,
             EffectiveFrom = saved.EffectiveFrom,
             EffectiveTo = saved.EffectiveTo,

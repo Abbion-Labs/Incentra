@@ -31,8 +31,7 @@ interface CompensationParamsForm {
 }
 
 interface PreviewProfileForm {
-  referencePoints: string;
-  referenceSalaryPerPoint: string;
+  referenceSalary: string;
 }
 
 function paramsToForm(params: CompensationParameters): CompensationParamsForm {
@@ -155,10 +154,7 @@ export function AdminCompensation() {
     );
     const dependencyWeight = Number(form.dependencyWeight);
     const exponent = Number(form.exponent);
-    const referencePoints = Number(previewProfile.referencePoints);
-    const referenceSalaryPerPoint = Number(
-      previewProfile.referenceSalaryPerPoint,
-    );
+    const referenceSalary = Number(previewProfile.referenceSalary);
 
     if (
       !Number.isFinite(acceptablePerformanceRating) ||
@@ -166,10 +162,8 @@ export function AdminCompensation() {
       dependencyWeight <= 0 ||
       !Number.isFinite(exponent) ||
       exponent <= 0 ||
-      !Number.isFinite(referencePoints) ||
-      referencePoints <= 0 ||
-      !Number.isFinite(referenceSalaryPerPoint) ||
-      referenceSalaryPerPoint <= 0
+      !Number.isFinite(referenceSalary) ||
+      referenceSalary <= 0
     ) {
       return [];
     }
@@ -179,8 +173,7 @@ export function AdminCompensation() {
       dependencyWeight,
       exponent,
       allowNegativeVariable: form.allowNegativeVariable,
-      referencePoints,
-      referenceSalaryPerPoint,
+      referenceSalary,
     });
   }, [form, previewProfile]);
 
@@ -531,48 +524,21 @@ export function AdminCompensation() {
             <div className="compensation-preview-settings__grid">
               <div className="form-row">
                 <FormLabelWithHint
-                  htmlFor="comp-reference-points"
-                  hint={formatMessage({
-                    id: COMPENSATION_FIELD_HINT_KEYS.referencePoints as never,
-                  })}
-                >
-                  {formatMessage({ id: 'admin.compensation.referencePoints' })}
-                </FormLabelWithHint>
-                <input
-                  id="comp-reference-points"
-                  type="number"
-                  min="1"
-                  max="1000"
-                  step="1"
-                  value={previewProfile.referencePoints}
-                  onChange={(e) =>
-                    updatePreviewField('referencePoints', e.target.value)
-                  }
-                />
-              </div>
-
-              <div className="form-row">
-                <FormLabelWithHint
                   htmlFor="comp-reference-salary"
                   hint={formatMessage({
-                    id: COMPENSATION_FIELD_HINT_KEYS.referenceSalaryPerPoint as never,
+                    id: COMPENSATION_FIELD_HINT_KEYS.referenceSalary as never,
                   })}
                 >
-                  {formatMessage({
-                    id: 'admin.compensation.referenceSalaryPerPoint',
-                  })}
+                  {formatMessage({ id: 'admin.compensation.referenceSalary' })}
                 </FormLabelWithHint>
                 <input
                   id="comp-reference-salary"
                   type="number"
                   min="1"
                   step="1"
-                  value={previewProfile.referenceSalaryPerPoint}
+                  value={previewProfile.referenceSalary}
                   onChange={(e) =>
-                    updatePreviewField(
-                      'referenceSalaryPerPoint',
-                      e.target.value,
-                    )
+                    updatePreviewField('referenceSalary', e.target.value)
                   }
                 />
               </div>

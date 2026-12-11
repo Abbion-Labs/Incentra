@@ -30,39 +30,55 @@ public class SalaryCorrectionIntegrationTests
         var employeeId = await this.SeedEmployeeAsync();
         var payroll = await this.SignInAsync(TestCredentials.PayrollEmail, TestCredentials.PayrollPassword);
         var url = $"/api/employee-salaries/{employeeId}";
-        object Body(int points, string effectiveFrom, int? version) => new
+        object Body(decimal salary, string effectiveFrom, int? version) => new
         {
-            points,
-            salaryPerPoint = 100m,
+            salary,
             effectiveFrom,
             currency = "RSD",
             version,
         };
 
-        var first = await PutAsync(payroll, url, Body(500, "2030-01-01", null));
+        var first = await PutAsync(payroll, url, Body(50_000m, "2030-01-01", null));
         await this.SeedResultsAsync(employeeId);
 
-        var corrected = await PutAsync(payroll, url, Body(550, "2030-01-01", first.GetProperty("version").GetInt32()));
+        var corrected = await PutAsync(payroll, url, Body(55_000.5m, "2030-01-01", first.GetProperty("version").GetInt32()));
 
-        corrected.GetProperty("points").GetInt32().Should().Be(550);
+        corrected.GetProperty("salary").GetDecimal().Should().Be(55_000.5m);
         corrected.GetProperty("compensationYearsToRecalculate").EnumerateArray().Select(y => y.GetInt32())
             .Should().Equal(2030);
         corrected.GetProperty("finalizedCompensationYears").EnumerateArray().Select(y => y.GetInt32())
             .Should().Equal(2031);
 
         var history = await payroll.GetFromJsonAsync<JsonElement>($"{url}/history");
-        history.EnumerateArray().Select(h => h.GetProperty("points").GetInt32()).Should().Equal(550);
+        history.EnumerateArray().Select(h => h.GetProperty("salary").GetDecimal()).Should().Equal(55_000.5m);
 
         // An earlier date is still refused; a later one still starts a new salary.
-        var earlier = await payroll.PutAsJsonAsync(url, Body(560, "2029-12-31", corrected.GetProperty("version").GetInt32()));
+        var earlier = await payroll.PutAsJsonAsync(url, Body(56_000m, "2029-12-31", corrected.GetProperty("version").GetInt32()));
         earlier.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await earlier.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error").GetString()
             .Should().Be(ErrorCodes.EffectiveDateMustBeAfterCurrent);
 
-        var later = await PutAsync(payroll, url, Body(600, "2032-01-01", corrected.GetProperty("version").GetInt32()));
+        var later = await PutAsync(payroll, url, Body(60_000m, "2032-01-01", corrected.GetProperty("version").GetInt32()));
         later.GetProperty("compensationYearsToRecalculate").GetArrayLength().Should().Be(0);
         var fullHistory = await payroll.GetFromJsonAsync<JsonElement>($"{url}/history");
-        fullHistory.GetArrayLength().Should().Be(2);
+        fullHistory.EnumerateArray().Select(h => h.GetProperty("salary").GetDecimal()).Should().Equal(60_000m, 55_000.5m);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-100)]
+    public async Task SalaryHasToBeGreaterThanZero(decimal salary)
+    {
+        var employeeId = await this.SeedEmployeeAsync();
+        var payroll = await this.SignInAsync(TestCredentials.PayrollEmail, TestCredentials.PayrollPassword);
+
+        var response = await payroll.PutAsJsonAsync(
+            $"/api/employee-salaries/{employeeId}",
+            new { salary, effectiveFrom = "2030-01-01", currency = "RSD" });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error").GetString()
+            .Should().Be(ErrorCodes.SalaryInvalid);
     }
 
     private static async Task<JsonElement> PutAsync(HttpClient client, string url, object body)
@@ -118,7 +134,7 @@ public class SalaryCorrectionIntegrationTests
                 EmployeeId = employeeId,
                 ParametersId = parameters.Id,
                 Year = year,
-                Points = 500,
+                FixedSalary = 50_000m,
                 IsFinal = isFinal,
             });
         }

@@ -191,8 +191,7 @@ public class EditVersionIntegrationTests
         var url = $"/api/employee-salaries/{Id(employee)}";
         object Body(int? version) => new
         {
-            points = 300,
-            salaryPerPoint = 100m,
+            salary = 30_000m,
             effectiveFrom = "2026-01-01",
             currency = "RSD",
             version,

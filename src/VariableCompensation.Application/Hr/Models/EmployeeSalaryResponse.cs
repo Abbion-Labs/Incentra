@@ -13,9 +13,7 @@ public sealed class EmployeeSalaryResponse
 
     public string OrganizationUnitName { get; init; } = string.Empty;
 
-    public int Points { get; init; }
-
-    public decimal SalaryPerPoint { get; init; }
+    public decimal Salary { get; init; }
 
     public string Currency { get; init; } = "RSD";
 

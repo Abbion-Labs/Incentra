@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IntlProvider } from 'react-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { api } from '../../api/client';
 import type { EmployeeSalary, PagedResult } from '../../api/types';
 import { ToastProvider } from '../../components/common/Toast';
 import { mockApiGetDeferred } from '../../test/deferredApi';
@@ -10,15 +11,15 @@ import { AdminSalaries } from './AdminSalaries';
 function salary(
   employeeId: number,
   employeeFullName: string,
-  points: number,
+  amount: number,
 ): EmployeeSalary {
   return {
-    id: employeeId * 100 + points,
+    id: employeeId * 1000000 + amount,
+    version: 3,
     employeeId,
     employeeFullName,
     organizationUnitName: 'Prodaja',
-    points,
-    salaryPerPoint: 1000,
+    salary: amount,
     currency: 'RSD',
     effectiveFrom: '2026-01-01',
     effectiveTo: null,
@@ -27,7 +28,7 @@ function salary(
   };
 }
 
-const rows = [salary(1, 'Ana Anić', 10), salary(2, 'Bora Borić', 20)];
+const rows = [salary(1, 'Ana Anić', 60000), salary(2, 'Bora Borić', 32592.5)];
 const list: PagedResult<EmployeeSalary> = {
   items: rows,
   page: 1,
@@ -106,5 +107,101 @@ describe('AdminSalaries history', () => {
       pending.get(boraHistoryPath)!.resolve([salary(2, 'Bora Borić', 222)]);
     });
     expect(screen.getByText('222')).toBeTruthy();
+  });
+});
+
+describe('AdminSalaries salary', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function renderList(immediate: Record<string, unknown> = {}) {
+    mockApiGetDeferred({
+      '/api/employee-salaries?page=1&pageSize=30': list,
+      ...immediate,
+    });
+    const put = vi.spyOn(api, 'put').mockResolvedValue(rows[0] as never);
+    render(
+      <IntlProvider locale="sr" messages={{}} onError={() => undefined}>
+        <ToastProvider>
+          <AdminSalaries />
+        </ToastProvider>
+      </IntlProvider>,
+    );
+    return put;
+  }
+
+  it('shows the salary as one amount, with its decimals when it has them', async () => {
+    renderList();
+
+    await screen.findByText('Ana Anić');
+    expect(
+      screen.getAllByRole('columnheader').map((header) => header.textContent),
+    ).toEqual([
+      'admin.employees',
+      'evaluation.orgUnitShort',
+      'common.salary (RSD)',
+      'evaluation.period',
+      '',
+    ]);
+    expect(rowOf('Ana Anić').getByText('60.000')).toBeTruthy();
+    expect(rowOf('Bora Borić').getByText('32.592,50')).toBeTruthy();
+  });
+
+  it('sends the edited salary with the version it was opened with', async () => {
+    const put = renderList();
+    const user = userEvent.setup();
+
+    await screen.findByText('Bora Borić');
+    await user.click(
+      rowOf('Bora Borić').getByRole('button', {
+        name: 'admin.salaries.newEntry',
+      }),
+    );
+    const input = screen.getByTitle<HTMLInputElement>('common.salary');
+    expect(input.value).toBe('32592.5');
+    await user.clear(input);
+    await user.type(input, '75000.5');
+    await user.click(
+      rowOf('Bora Borić').getByRole('button', { name: 'buttons.save' }),
+    );
+
+    expect(put).toHaveBeenCalledWith('/api/employee-salaries/2', {
+      salary: 75000.5,
+      effectiveFrom: new Date().toISOString().slice(0, 10),
+      currency: 'RSD',
+      version: 3,
+    });
+  });
+
+  it('adds the first salary of an employee as one amount', async () => {
+    const put = renderList({
+      '/api/employee-salaries/employees-without-salary?page=1&pageSize=100': {
+        items: [
+          { employeeId: 7, fullName: 'Vera Verić', organizationUnitName: 'IT' },
+        ],
+        page: 1,
+        pageSize: 100,
+        totalCount: 1,
+        totalPages: 1,
+      },
+    });
+    const user = userEvent.setup();
+
+    await screen.findByText('Ana Anić');
+    await user.click(
+      screen.getByRole('button', { name: 'admin.salaries.addSalary' }),
+    );
+    await user.selectOptions(
+      await screen.findByLabelText('admin.employees'),
+      '7',
+    );
+    await user.type(screen.getByLabelText('common.salary (RSD)'), '120000');
+    await user.click(screen.getByRole('button', { name: 'buttons.save' }));
+
+    expect(put).toHaveBeenCalledWith(
+      '/api/employee-salaries/7',
+      expect.objectContaining({ salary: 120000, version: null }),
+    );
   });
 });
