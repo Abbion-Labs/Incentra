@@ -9,6 +9,7 @@ namespace VariableCompensation.Infrastructure.Persistence.Initialization;
 public sealed class DbInitializator(
     IDbInitPolicy policy,
     AppDbContext context,
+    EmployeeSalaryConversion salaryConversion,
     IDatabaseSeeder seeder,
     IOptions<DbInitOptions> options,
     ILogger<DbInitializator> logger) : IDbInitializator
@@ -33,6 +34,7 @@ public sealed class DbInitializator(
 
     private async Task MigrateAndSeedAsync()
     {
+        await salaryConversion.RunAsync();
         await context.Database.MigrateAsync();
 
         if (options.Value.Seed)

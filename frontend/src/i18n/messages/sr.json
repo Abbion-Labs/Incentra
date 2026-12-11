@@ -87,7 +87,7 @@
     "selectPlaceholder": "Izaberite...",
     "language": "Jezik",
     "currency": "Valuta",
-    "salary": "Plata",
+    "salary": "Zarada",
     "removeItem": "Ukloni stavku",
     "remove": "Ukloni",
     "unsavedChangesWarning": "Imate nesačuvane izmene. Napustiti stranicu?"
@@ -392,9 +392,6 @@
       "history": "Istorija",
       "hideHistory": "Sakrij istoriju",
       "noSalaries": "Nema unetih plata. Dodajte platu zaposlenom pre kalkulacije varijable.",
-      "points": "Bodovi",
-      "earningsPerPoint": "Zarada po bodu",
-      "earningsPerPointCurrency": "Zarada po bodu (RSD)",
       "addSalary": "Dodaj platu",
       "searchPlaceholder": "Ime, prezime ili org. jedinica...",
       "historyCurrent": "Trenutna",
@@ -413,10 +410,9 @@
       "previewTitle": "Pregled varijabile po oceni",
       "previewHint": "Primer za jednog zaposlenog. Polja ispod se ne čuvaju i ne utiču na kalkulaciju.",
       "exponent": "Eksponent",
-      "dependencyWeight": "Ponder zavisnosti (bodovi)",
+      "dependencyWeight": "Ponder zavisnosti (zarada)",
       "allowNegativeVariable": "Negativna varijabila",
-      "referencePoints": "Referentni bodovi",
-      "referenceSalaryPerPoint": "Zarada po bodu",
+      "referenceSalary": "Referentna zarada",
       "acceptablePerformanceThreshold": "Granica prihvatljivog učinka",
       "createParameters": "Kreiraj parametre",
       "calculateCompensation": "Izračunaj kompenzaciju",
@@ -428,10 +424,9 @@
         "currency": "Valuta u kojoj je izražena novčana masa i prikazani iznosi varijable.",
         "acceptablePerformanceRating": "Minimalna prosečna ocena zaposlenog potrebna da bi ostvario pravo na varijabilnu zaradu.",
         "exponent": "Stepenuje razliku između prosečne ocene i granice prihvatljivog učinka. Veća vrednost pojačava uticaj ocene na raspodelu.",
-        "dependencyWeight": "Ponder koji određuje koliko bodovi i zarada po bodu utiču na relativni udeo zaposlenog u fondu, pored ocene.",
+        "dependencyWeight": "Ponder koji određuje koliko zarada utiče na relativni udeo zaposlenog u fondu, pored ocene.",
         "allowNegativeVariable": "Da li zaposleni sa ocenom ispod granice mogu dobiti negativnu varijabilu pri kalkulaciji.",
-        "referencePoints": "Broj bodova fiktivnog zaposlenog za simulaciju na grafikonu. Ne utiče na stvarnu kalkulaciju.",
-        "referenceSalaryPerPoint": "Zarada po bodu fiktivnog zaposlenog za simulaciju na grafikonu. Ne utiče na stvarnu kalkulaciju."
+        "referenceSalary": "Mesečna zarada fiktivnog zaposlenog za simulaciju na grafikonu. Ne utiče na stvarnu kalkulaciju."
       }
     },
     "compensationResults": {
@@ -534,8 +529,8 @@
     "revisionCommentRequired": "Komentar za doradu je obavezan.",
     "approveFailed": "Odobravanje nije uspelo.",
     "returnFailed": "Vraćanje nije uspelo.",
-    "invalidSalaryEmployeeAndPoints": "Izaberite zaposlenog i unesite validne bodove (1–1000) i zaradu po bodu.",
-    "invalidSalaryPoints": "Unesite validne bodove i zaradu po bodu.",
+    "invalidSalaryEmployee": "Izaberite zaposlenog i unesite zaradu veću od nule.",
+    "invalidSalary": "Unesite zaradu veću od nule.",
     "creationFailed": "Kreiranje nije uspelo."
   },
   "alerts": {
@@ -549,7 +544,7 @@
     "descriptiveRatingAdded": "Opisna ocena dodata.",
     "settingsUpdated": "Podešavanja ažurirana.",
     "settingsCreated": "Podešavanja kreirana.",
-    "salarySavedWithHistory": "Bodovi i zarada po bodu su sačuvani. Prethodna vrednost ostaje u istoriji.",
+    "salarySavedWithHistory": "Zarada je sačuvana. Prethodna vrednost ostaje u istoriji.",
     "salaryCorrected": "Važeća plata je ispravljena.",
     "salaryCorrectionRecalculate": "Obračun varijabile za {years}. urađen je sa starom platom. Pokrenite ga ponovo.",
     "salaryCorrectionFinalized": "Obračun varijabile za {years}. je već konačan i ispravka ga ne menja.",

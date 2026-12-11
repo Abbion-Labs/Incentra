@@ -48,8 +48,7 @@ public class CompensationCalculationServiceTests
             [],
             this.parameters,
             requireAllQuarters: false,
-            points: 20,
-            salaryPerPoint: 1000m);
+            fixedSalary: 20_000m);
 
         skipReason.Should().Contain("no approved evaluations");
     }
@@ -65,8 +64,7 @@ public class CompensationCalculationServiceTests
             evaluations,
             this.parameters,
             requireAllQuarters: true,
-            points: 20,
-            salaryPerPoint: 1000m);
+            fixedSalary: 20_000m);
 
         skipReason.Should().Contain("missing valid quarterly evaluations");
     }
@@ -78,8 +76,8 @@ public class CompensationCalculationServiceTests
         var employeeB = new EmployeeBuilder().WithId(2).WithName("Ana", "Anić").Build();
         var evaluations = CreateApprovedEvaluations(4, overallAverage: 3.0m);
 
-        var inputA = this.service.BuildEmployeeInput(employeeA, evaluations, this.parameters, false, 20, 1000m).Input!;
-        var inputB = this.service.BuildEmployeeInput(employeeB, evaluations, this.parameters, false, 30, 1000m).Input!;
+        var inputA = this.service.BuildEmployeeInput(employeeA, evaluations, this.parameters, false, 20_000m).Input!;
+        var inputB = this.service.BuildEmployeeInput(employeeB, evaluations, this.parameters, false, 30_000m).Input!;
 
         var outputs = this.service.DistributePool([inputA, inputB], this.parameters);
 
@@ -131,8 +129,7 @@ public class CompensationCalculationServiceTests
             evaluations,
             this.parameters,
             requireAllQuarters: false,
-            points: 20,
-            salaryPerPoint: 1000m);
+            fixedSalary: 20_000m);
 
         skipReason.Should().BeNull();
         input!.OverallAverage.Should().BeApproximately(3.5m, 0.0001m);
@@ -156,10 +153,74 @@ public class CompensationCalculationServiceTests
             evaluations,
             this.parameters,
             requireAllQuarters: false,
-            points: 20,
-            salaryPerPoint: 1000m);
+            fixedSalary: 20_000m);
 
         skipReason.Should().Contain("no evaluations that count toward variable compensation");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void BuildEmployeeInput_WithoutSalary_ReturnsSkipReason(decimal fixedSalary)
+    {
+        var (input, skipReason) = this.service.BuildEmployeeInput(
+            new EmployeeBuilder().Build(),
+            CreateApprovedEvaluations(4),
+            this.parameters,
+            requireAllQuarters: false,
+            fixedSalary);
+
+        input.Should().BeNull();
+        skipReason.Should().Contain("no configured salary");
+    }
+
+    /// <summary>
+    /// The salary used to be points times pay per point, and the pool was weighted by points. With the same pay per
+    /// point for everyone the salary has to give the same shares, whatever that pay is.
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1000)]
+    [InlineData(1234.56)]
+    public void DistributePool_SalariesInTheSameRatio_GiveTheSameAmounts(decimal payPerPoint)
+    {
+        var evaluations = CreateApprovedEvaluations(4, overallAverage: 3.5m);
+        var inputs = new[] { 20, 30, 50 }
+            .Select((points, index) => this.service.BuildEmployeeInput(
+                new EmployeeBuilder().WithId(index + 1).Build(),
+                evaluations,
+                this.parameters,
+                requireAllQuarters: false,
+                points * payPerPoint).Input!)
+            .ToList();
+
+        var outputs = this.service.DistributePool(inputs, this.parameters);
+
+        // Points 20, 30 and 50 are -0.8, -0.2 and 1 of the largest deviation from their mean, so the shares are
+        // 0.2, 0.8 and 2 out of 3.
+        outputs.Select(o => o.NetCompensation).Should().Equal(6_666.67m, 26_666.67m, 66_666.67m);
+        outputs.Select(o => o.NormalizedZScore).Should().Equal(-0.8m, -0.2m, 1m);
+        outputs.Select(o => o.NormalizedSalary).Should().Equal(0.4m, 0.6m, 1m);
+        outputs.Should().OnlyContain(o =>
+            o.CompensationPercent == Math.Round(o.MonthlyCompensation / o.Input.FixedSalary, 6));
+    }
+
+    [Fact]
+    public void DistributePool_EqualSalaries_SharesDependOnTheRatingOnly()
+    {
+        var inputs = new[] { 3.5m, 4.5m }
+            .Select((rating, index) => this.service.BuildEmployeeInput(
+                new EmployeeBuilder().WithId(index + 1).Build(),
+                CreateApprovedEvaluations(4, rating),
+                this.parameters,
+                requireAllQuarters: false,
+                fixedSalary: 85_000.33m).Input!)
+            .ToList();
+
+        var outputs = this.service.DistributePool(inputs, this.parameters);
+
+        outputs.Should().OnlyContain(o => o.ZScore == 0 && o.NormalizedZScore == 0);
+        outputs.Should().OnlyContain(o => Math.Abs(o.NetCompensation - o.CompensationWithoutSalary) <= 0.01m);
     }
 
     private static List<EvaluationEntity> CreateApprovedEvaluations(int count, decimal overallAverage = 3.0m)

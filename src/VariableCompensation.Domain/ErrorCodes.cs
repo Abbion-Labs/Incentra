@@ -22,8 +22,7 @@ public static class ErrorCodes
     public const string NameRequired = "vn-0018";
     public const string ValueAlreadyExists = "vn-0019";
     public const string Forbidden = "vn-0020";
-    public const string PointsRangeInvalid = "vn-0021";
-    public const string SalaryPerPointInvalid = "vn-0022";
+    public const string SalaryInvalid = "vn-0022";
     public const string EvaluationNotFound = "vn-0023";
     public const string EvaluationVersionConflict = "vn-0024";
     public const string SubmitRequiresGoal = "vn-0025";

@@ -8,9 +8,7 @@ public sealed class UpsertEmployeeSalaryRequest
     /// </summary>
     public int? Version { get; init; }
 
-    public int Points { get; init; }
-
-    public decimal SalaryPerPoint { get; init; }
+    public decimal Salary { get; init; }
 
     public DateOnly EffectiveFrom { get; init; }
 

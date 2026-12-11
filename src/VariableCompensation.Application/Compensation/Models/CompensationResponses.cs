@@ -44,10 +44,6 @@ public class CompensationResultSummaryResponse
 
     public decimal OverallAverage { get; init; }
 
-    public int Points { get; init; }
-
-    public decimal SalaryPointsValue { get; init; }
-
     public decimal FixedSalary { get; init; }
 
     public decimal CompensationPercent { get; init; }
@@ -75,7 +71,7 @@ public sealed class CompensationResultDetailResponse : CompensationResultSummary
 
     public decimal NormalizedZScore { get; init; }
 
-    public decimal NormalizedPoints { get; init; }
+    public decimal NormalizedSalary { get; init; }
 
     public decimal CompensationWithoutSalary { get; init; }
 

@@ -20,9 +20,8 @@ public class VariableCompensationResult
 
     public decimal OverallAverage { get; set; }
 
-    public int Points { get; set; }
-
-    public decimal SalaryPointsValue { get; set; }
+    /// <summary>The fixed monthly salary the result was calculated with.</summary>
+    public decimal FixedSalary { get; set; }
 
     public decimal Weight { get; set; }
 
@@ -30,7 +29,7 @@ public class VariableCompensationResult
 
     public decimal NormalizedZScore { get; set; }
 
-    public decimal NormalizedPoints { get; set; }
+    public decimal NormalizedSalary { get; set; }
 
     public decimal CompensationWithoutSalary { get; set; }
 

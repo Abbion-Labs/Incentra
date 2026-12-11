@@ -57,6 +57,8 @@ dotnet ef database update \
 
 Migracije i seed se pokreću kroz `IDbInitializator`. Podrazumevana `DbInit:Policy` je `OnStart`, pa lokalni razvoj inicijalizaciju izvršava pri svakom pokretanju. `DbInit:Seed` određuje da li se nakon migracija izvršava seed.
 
+Migracija `ReplacePointsWithSalary` spaja bodove i šifrovanu zaradu po bodu u jednu šifrovanu zaradu. Množenje traži ključ `SalaryEncryption:Key`, pa ga radi aplikacija pri pokretanju (`EmployeeSalaryConversion`). Nad bazom koja već ima plate `dotnet ef database update` zato staje sa greškom i ne briše stare kolone: dovoljno je pokrenuti aplikaciju. Pri tom prvom pokretanju ključ mora biti onaj kojim su plate šifrovane; u suprotnom se aplikacija ne pokreće, a plate ostaju netaknute.
+
 Na Vercelu `deploy/vercel/backend-entrypoint.sh` postavlja `DbInit__Policy=OnDeploy`, `Deployment__IdentityProvider=Vercel` i `Deployment__IdentityStore=Postgres` (environment varijable istog imena u podešavanjima projekta imaju prednost). Tako se migracije i seed izvršavaju jednom po deployment-u, a ne na svakom hladnom startu:
 
 - Vercel provider koristi `VERCEL_DEPLOYMENT_ID` (potrebno je da su sistemske environment varijable uključene). Ako identitet nije dostupan, baza se inicijalizuje na tom startu, kao kod `OnStart`.
@@ -295,7 +297,7 @@ Primer kalkulacije:
 - `GET /api/compensation-results` — paginacija (`?parametersId&year&organizationUnitId&employeeId`)
 - `GET /api/compensation-results/{id}` — detalj sa povezanim ocenama
 
-Formula `v1`: bodovi iz radnog mesta (`SortOrder × 10`), procenat iz evaluator settings, Z-score normalizacija i raspodela novčane mase.
+Formula `v3-salary`: ponder iz prosečne ocene iznad granice prihvatljivog učinka (na zadati eksponent), koriguje se Z-score normalizacijom fiksne mesečne zarade (`dependencyWeight`), pa se novčana masa deli srazmerno. Rezultati sa oznakom `v2-diploma` obračunati su dok se zarada vodila kao bodovi i zarada po bodu; iznosi su im nepromenjeni.
 
 ## Pregled baze podataka
 

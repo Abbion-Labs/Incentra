@@ -71,19 +71,18 @@ public sealed class CalculateVariableCompensationCommandHandler : IRequestHandle
 
             if (!salaryRows.TryGetValue(employee.Id, out var salaryRow))
             {
-                warnings.Add($"Employee {employee.FullName} has no configured points and salary per point.");
+                warnings.Add($"Employee {employee.FullName} has no configured salary.");
                 continue;
             }
 
-            var salaryPerPoint = this.encryptionService.DecryptDecimal(salaryRow.EncryptedSalaryPerPoint);
+            var fixedSalary = this.encryptionService.DecryptDecimal(salaryRow.EncryptedSalary);
 
             var (input, skipReason) = this.calculationService.BuildEmployeeInput(
                 employee,
                 employeeEvaluations,
                 parameters,
                 request.RequireAllQuarters,
-                salaryRow.Points,
-                salaryPerPoint);
+                fixedSalary);
 
             if (input is null)
             {
@@ -115,12 +114,11 @@ public sealed class CalculateVariableCompensationCommandHandler : IRequestHandle
                 GoalsAverage = output.Input.GoalsAverage,
                 MeasuresAverage = output.Input.MeasuresAverage,
                 OverallAverage = output.Input.OverallAverage,
-                Points = output.Input.Points,
-                SalaryPointsValue = output.Input.SalaryPerPoint,
+                FixedSalary = output.Input.FixedSalary,
                 Weight = output.Input.Ponder,
                 ZScore = output.ZScore,
                 NormalizedZScore = output.NormalizedZScore,
-                NormalizedPoints = output.NormalizedPoints,
+                NormalizedSalary = output.NormalizedSalary,
                 CompensationWithoutSalary = output.CompensationWithoutSalary,
                 Aq = output.Aq,
                 NetCompensation = output.NetCompensation,

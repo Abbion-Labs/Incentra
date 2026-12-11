@@ -392,9 +392,6 @@
       "history": "History",
       "hideHistory": "Hide history",
       "noSalaries": "No salaries entered. Add a salary before compensation calculation.",
-      "points": "Points",
-      "earningsPerPoint": "Earnings per point",
-      "earningsPerPointCurrency": "Earnings per point (RSD)",
       "addSalary": "Add salary",
       "searchPlaceholder": "Name or org. unit...",
       "historyCurrent": "Current",
@@ -413,10 +410,9 @@
       "previewTitle": "Variable pay by rating",
       "previewHint": "An example for one employee. The fields below are not saved and do not affect the calculation.",
       "exponent": "Exponent",
-      "dependencyWeight": "Dependency weight (points)",
+      "dependencyWeight": "Dependency weight (salary)",
       "allowNegativeVariable": "Negative variable",
-      "referencePoints": "Reference points",
-      "referenceSalaryPerPoint": "Earnings per point",
+      "referenceSalary": "Reference salary",
       "acceptablePerformanceThreshold": "Acceptable performance threshold",
       "createParameters": "Create parameters",
       "calculateCompensation": "Calculate compensation",
@@ -428,10 +424,9 @@
         "currency": "Currency for monetary pool and displayed compensation amounts.",
         "acceptablePerformanceRating": "Minimum average employee rating required to qualify for variable pay.",
         "exponent": "Raises the difference between average rating and acceptable performance threshold. Higher value amplifies rating impact on distribution.",
-        "dependencyWeight": "Weight determining how points and salary per point affect employee share in the pool, besides rating.",
+        "dependencyWeight": "Weight determining how much the salary affects the employee share in the pool, besides rating.",
         "allowNegativeVariable": "Whether employees below threshold can receive negative variable pay in calculation.",
-        "referencePoints": "Points for fictional employee in chart simulation. Does not affect actual calculation.",
-        "referenceSalaryPerPoint": "Salary per point for fictional employee in chart simulation. Does not affect actual calculation."
+        "referenceSalary": "Monthly salary of the fictional employee in chart simulation. Does not affect actual calculation."
       }
     },
     "compensationResults": {
@@ -534,8 +529,8 @@
     "revisionCommentRequired": "Revision comment is required.",
     "approveFailed": "Approval failed.",
     "returnFailed": "Return failed.",
-    "invalidSalaryEmployeeAndPoints": "Select an employee and enter valid points (1–1000) and earnings per point.",
-    "invalidSalaryPoints": "Enter valid points and earnings per point.",
+    "invalidSalaryEmployee": "Select an employee and enter a salary greater than zero.",
+    "invalidSalary": "Enter a salary greater than zero.",
     "creationFailed": "Creation failed."
   },
   "alerts": {
@@ -549,7 +544,7 @@
     "descriptiveRatingAdded": "Descriptive rating added.",
     "settingsUpdated": "Settings updated.",
     "settingsCreated": "Settings created.",
-    "salarySavedWithHistory": "Points and salary per point are saved. Previous value remains in history.",
+    "salarySavedWithHistory": "The salary has been saved. The previous value remains in history.",
     "salaryCorrected": "The salary in force has been corrected.",
     "salaryCorrectionRecalculate": "The variable compensation for {years} was calculated with the old salary. Run the calculation again.",
     "salaryCorrectionFinalized": "The variable compensation for {years} is already final and the correction does not change it.",

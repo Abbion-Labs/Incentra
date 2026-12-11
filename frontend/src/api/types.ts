@@ -210,8 +210,6 @@ export interface CompensationResult {
   parametersId: number;
   year: number;
   overallAverage: number;
-  points: number;
-  salaryPointsValue: number;
   fixedSalary: number;
   compensationPercent: number;
   netCompensation: number;
@@ -372,8 +370,8 @@ export interface EmployeeSalary {
   employeeId: number;
   employeeFullName: string;
   organizationUnitName: string;
-  points: number;
-  salaryPerPoint: number;
+  /** Mesečna fiksna zarada. */
+  salary: number;
   currency: string;
   effectiveFrom: string;
   effectiveTo: string | null;

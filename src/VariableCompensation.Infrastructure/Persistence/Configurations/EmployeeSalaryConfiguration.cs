@@ -10,8 +10,7 @@ internal sealed class EmployeeSalaryConfiguration : IEntityTypeConfiguration<Emp
     {
         builder.ToTable("employee_salaries");
         builder.HasKey(x => x.Id);
-        builder.Property(x => x.Points).IsRequired();
-        builder.Property(x => x.EncryptedSalaryPerPoint).IsRequired();
+        builder.Property(x => x.EncryptedSalary).IsRequired();
         builder.Property(x => x.Currency).HasMaxLength(3).IsRequired();
         // One current salary per employee, even when two people enter the first one at the same moment.
         builder.HasIndex(x => x.EmployeeId)

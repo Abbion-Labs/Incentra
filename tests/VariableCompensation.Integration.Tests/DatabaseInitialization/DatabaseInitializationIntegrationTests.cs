@@ -1,8 +1,10 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Npgsql;
+using VariableCompensation.Application.Abstractions.Security;
 using VariableCompensation.Infrastructure.Deployment;
 using VariableCompensation.Infrastructure.Persistence;
 using VariableCompensation.Infrastructure.Persistence.Initialization;
@@ -152,6 +154,7 @@ public class DatabaseInitializationIntegrationTests
         var initializator = new DbInitializator(
             new OnStartDbInitPolicy(),
             context,
+            this.SalaryConversion(context),
             seeder,
             Options.Create(new DbInitOptions { Seed = seed }),
             NullLogger<DbInitializator>.Instance);
@@ -170,6 +173,7 @@ public class DatabaseInitializationIntegrationTests
         var initializator = new DbInitializator(
             new SkippingPolicy(),
             context,
+            this.SalaryConversion(context),
             seeder,
             Options.Create(new DbInitOptions { Seed = true }),
             NullLogger<DbInitializator>.Instance);
@@ -178,6 +182,11 @@ public class DatabaseInitializationIntegrationTests
 
         seeder.Seeds.Should().Be(0);
     }
+
+    private EmployeeSalaryConversion SalaryConversion(AppDbContext context) => new(
+        context,
+        this.fixture.Factory.Services.GetRequiredService<ISensitiveDataEncryptionService>,
+        NullLogger<EmployeeSalaryConversion>.Instance);
 
     private static string UniqueDeployment() => $"dpl_{Guid.NewGuid():N}";
 

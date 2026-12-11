@@ -30,11 +30,11 @@ internal sealed class VariableCompensationResultConfiguration : IEntityTypeConfi
         builder.Property(x => x.GoalsAverage).HasPrecision(5, 4);
         builder.Property(x => x.MeasuresAverage).HasPrecision(5, 4);
         builder.Property(x => x.OverallAverage).HasPrecision(5, 4);
-        builder.Property(x => x.SalaryPointsValue).HasPrecision(18, 2);
+        builder.Property(x => x.FixedSalary).HasPrecision(18, 2);
         builder.Property(x => x.Weight).HasPrecision(18, 6);
         builder.Property(x => x.ZScore).HasPrecision(18, 6);
         builder.Property(x => x.NormalizedZScore).HasPrecision(18, 6);
-        builder.Property(x => x.NormalizedPoints).HasPrecision(18, 6);
+        builder.Property(x => x.NormalizedSalary).HasPrecision(18, 6);
         builder.Property(x => x.CompensationWithoutSalary).HasPrecision(18, 2);
         builder.Property(x => x.Aq).HasPrecision(18, 6);
         builder.Property(x => x.NetCompensation).HasPrecision(18, 2);

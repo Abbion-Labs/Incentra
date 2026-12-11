@@ -55,8 +55,7 @@ public sealed class EmployeeSalariesController : ControllerBase
         var result = await this.mediator.Send(
             new UpsertEmployeeSalaryCommand(
                 employeeId,
-                request.Points,
-                request.SalaryPerPoint,
+                request.Salary,
                 request.EffectiveFrom,
                 request.Currency,
                 request.Version),

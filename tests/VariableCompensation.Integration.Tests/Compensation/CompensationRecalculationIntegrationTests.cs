@@ -55,6 +55,16 @@ public class CompensationRecalculationIntegrationTests
         (await this.ResultsAsync(parametersId)).Select(r => r.EmployeeId)
             .Should().BeEquivalentTo([keptEmployeeId, droppedEmployeeId]);
 
+        // The salary each share was worked out with is part of the result, as one amount.
+        var shown = await payroll.GetFromJsonAsync<JsonElement>($"/api/compensation-results?parametersId={parametersId}");
+        shown.GetProperty("items").EnumerateArray()
+            .ToDictionary(r => r.GetProperty("employeeId").GetInt64(), r => r.GetProperty("fixedSalary").GetDecimal())
+            .Should().BeEquivalentTo(new Dictionary<long, decimal>
+            {
+                [keptEmployeeId] = 40_000m,
+                [droppedEmployeeId] = 20_000m,
+            });
+
         // Without a salary the employee is skipped on the next calculation.
         await this.WithContextAsync(context =>
             context.EmployeeSalaries.Where(s => s.EmployeeId == droppedEmployeeId).ExecuteDeleteAsync());
@@ -96,7 +106,7 @@ public class CompensationRecalculationIntegrationTests
             context.OrganizationUnits.Add(unit);
             await context.SaveChangesAsync();
 
-            Employee AddEmployee(string lastName, int points)
+            Employee AddEmployee(string lastName, decimal salary)
             {
                 var employee = new Employee
                 {
@@ -112,8 +122,7 @@ public class CompensationRecalculationIntegrationTests
                 context.EmployeeSalaries.Add(new EmployeeSalary
                 {
                     Employee = employee,
-                    Points = points,
-                    EncryptedSalaryPerPoint = encryption.EncryptDecimal(100m),
+                    EncryptedSalary = encryption.EncryptDecimal(salary),
                     EffectiveFrom = new DateOnly(Year, 1, 1),
                 });
 
@@ -137,8 +146,8 @@ public class CompensationRecalculationIntegrationTests
                 return employee;
             }
 
-            var kept = AddEmployee("Ostaje", 400);
-            var dropped = AddEmployee("Ispada", 200);
+            var kept = AddEmployee("Ostaje", 40_000m);
+            var dropped = AddEmployee("Ispada", 20_000m);
             await context.SaveChangesAsync();
             ids = (unit.Id, kept.Id, dropped.Id);
         });

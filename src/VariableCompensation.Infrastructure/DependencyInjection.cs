@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using VariableCompensation.Application;
+using VariableCompensation.Application.Abstractions.Security;
 using VariableCompensation.Application.Abstractions.Storage;
 using VariableCompensation.Infrastructure.Deployment;
 using VariableCompensation.Infrastructure.Persistence;
@@ -69,6 +70,9 @@ public static class DependencyInjection
 
         services.AddScoped<IDbInitializator, DbInitializator>();
         services.AddScoped<IDatabaseSeeder, DatabaseSeeder>();
+        services.AddScoped<EmployeeSalaryConversion>();
+        services.AddScoped<Func<ISensitiveDataEncryptionService>>(
+            provider => provider.GetRequiredService<ISensitiveDataEncryptionService>);
 
         services.AddKeyedScoped<IDbInitPolicy, OnStartDbInitPolicy>(DbInitOptions.OnStartPolicy);
         services.AddKeyedScoped<IDbInitPolicy, OnDeployDbInitPolicy>(DbInitOptions.OnDeployPolicy);
