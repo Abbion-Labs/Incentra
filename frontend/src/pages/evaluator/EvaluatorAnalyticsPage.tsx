@@ -5,6 +5,10 @@ import { AppLayout } from '../../components/AppLayout';
 import { LoadingEmpty } from '../../components/common/LoadingEmpty';
 import { EvaluatorAnalyticsView } from '../../components/analytics/EvaluatorAnalyticsView';
 import { useToast } from '../../hooks';
+import {
+  DEFAULT_COMPARISON_STATUSES,
+  type ComparisonStatus,
+} from '../../utils/ratingShares';
 import { currentYear } from '../../utils/status';
 import { useIntl } from '../../i18n';
 
@@ -12,6 +16,9 @@ export function EvaluatorAnalyticsPage() {
   const { formatMessage } = useIntl();
   const toast = useToast();
   const [year, setYear] = useState(currentYear);
+  const [comparisonStatuses, setComparisonStatuses] = useState<
+    ComparisonStatus[]
+  >([...DEFAULT_COMPARISON_STATUSES]);
   const [analytics, setAnalytics] = useState<EvaluatorAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -52,6 +59,8 @@ export function EvaluatorAnalyticsPage() {
           analytics={analytics}
           year={year}
           onYearChange={setYear}
+          comparisonStatuses={comparisonStatuses}
+          onComparisonStatusesChange={setComparisonStatuses}
         />
       )}
     </AppLayout>

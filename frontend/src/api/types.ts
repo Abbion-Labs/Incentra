@@ -316,16 +316,19 @@ export interface DescriptiveRatingDistributionItem {
   sortOrder: number;
 }
 
+export interface EvaluationStatusCount {
+  status: string;
+  count: number;
+}
+
 export interface DescriptiveRatingComparisonItem {
   descriptiveRatingId: number;
   code: string;
   name: string;
-  previousYearCount: number;
-  /** Udeo među ocenama prošle godine, u procentima. */
-  previousYearPercentage: number;
-  thisYearCount: number;
-  /** Udeo među ocenama ove godine, u procentima. */
-  thisYearPercentage: number;
+  /** Ocene prošle godine sa ovom opisnom ocenom, po statusu. */
+  previousYearCountsByStatus: EvaluationStatusCount[];
+  /** Ocene ove godine sa ovom opisnom ocenom, po statusu. */
+  thisYearCountsByStatus: EvaluationStatusCount[];
   /** Preporučeni udeo, u procentima; isti za obe godine. */
   recommendedPercentage: number;
   sortOrder: number;

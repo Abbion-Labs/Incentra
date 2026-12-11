@@ -97,6 +97,7 @@
     "Submitted": "Submitted",
     "UnderReview": "Under review",
     "Approved": "Approved",
+    "Returned": "Returned",
     "Rejected": "Rejected"
   },
   "roles": {
@@ -355,7 +356,7 @@
       "editEmployee": "Edit employee",
       "addEmployee": "Add employee",
       "educationLevel": "Education level",
-      "reassignConfirm": "The employee gets a new evaluator.\n\nDraft evaluations moving to the new evaluator: {drafts}\nSubmitted evaluations staying with the current evaluator until the controller returns them for revision: {submitted}\n\nDo you want to continue?",
+      "reassignConfirm": "The employee gets a new evaluator.\n\nDraft and returned evaluations moving to the new evaluator: {drafts}\nSubmitted evaluations staying with the current evaluator until the controller returns them for revision: {submitted}\n\nDo you want to continue?",
       "unlinkAccount": "Unlink account",
       "unlinkHint": "An account is unlinked only to correct a mistake, and only once it has none of the Employee, Evaluator and Controller roles.",
       "unlinkOnSave": "The account will be unlinked when you save."
@@ -570,7 +571,9 @@
     "averageAndVarianceTitle": "Average rating and variance",
     "statsComparisonHint": "Average, median, and variance for {year} compared to all years.",
     "ratingComparisonTitle": "Rating distribution comparison",
-    "ratingComparisonHint": "Share of each descriptive rating among the {previousYear} and {year} evaluations, against the recommended distribution. Shares stay comparable when the years have different numbers of evaluations; the counts behind them are in the legend and on hover.",
+    "ratingComparisonHint": "Share of each descriptive rating among the {previousYear} and {year} evaluations, against the recommended distribution. The status buttons choose which evaluations are compared; you can pick several. Shares stay comparable when the years have different numbers of evaluations; the counts behind them are in the legend and on hover.",
+    "statusFilterLabel": "Evaluation statuses in the comparison",
+    "statusFilterKeepOne": "At least one status has to stay selected.",
     "chartLegendAria": "Chart legend",
     "ratingShareComparisonAria": "Descriptive rating share comparison by year",
     "benchmarkAggregateAria": "Overall rating averages",

@@ -34,8 +34,8 @@ export function classifyEvaluation(
   if (ev.status === 'Approved') return 'approved';
   if (ev.status === 'Submitted' || ev.status === 'UnderReview')
     return 'submitted';
+  if (ev.status === 'Returned') return 'returned';
   if (ev.status === 'Draft') {
-    if (ev.controllerComment) return 'returned';
     if (ev.goalsPlanningComplete ?? effectiveGoalCount(ev) > 0)
       return 'unrated';
     return 'planning';
@@ -44,9 +44,9 @@ export function classifyEvaluation(
 }
 
 export function isReturnedEvaluation(
-  ev: Pick<EvaluationSummary, 'status' | 'goalCount' | 'controllerComment'>,
+  ev: Pick<EvaluationSummary, 'status'>,
 ): boolean {
-  return classifyEvaluation(ev as EvaluationSummary) === 'returned';
+  return ev.status === 'Returned';
 }
 
 /** Prikaz statusa u UI — nema posebnog „nacrta“, neocenjene ocene čekaju slanje kontroloru. */

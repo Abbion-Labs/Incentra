@@ -6,6 +6,7 @@ import {
   calculateComponentAverage,
   calculateOverallAverage,
   detailHasIncompleteRatings,
+  formatSummaryAverage,
   hasLocalIncompleteRatings,
   isNotRated,
 } from './scoring';
@@ -109,5 +110,28 @@ describe('scoring', () => {
         testCase.name,
       ).toBe(testCase.expected.descriptiveRatingCode);
     }
+  });
+});
+
+describe('formatSummaryAverage', () => {
+  const unmetConditions = {
+    overallAverage: null,
+    hasIncompleteRatings: false,
+    goalCount: 3,
+  };
+
+  it('shows "/" while the evaluator still has the evaluation', () => {
+    expect(formatSummaryAverage({ ...unmetConditions, status: 'Draft' })).toBe(
+      '/',
+    );
+    expect(
+      formatSummaryAverage({ ...unmetConditions, status: 'Returned' }),
+    ).toBe('/');
+  });
+
+  it('shows "—" for a sent evaluation without an average', () => {
+    expect(
+      formatSummaryAverage({ ...unmetConditions, status: 'Approved' }),
+    ).toBe('—');
   });
 });

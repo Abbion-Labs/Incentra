@@ -1,6 +1,7 @@
 using FluentAssertions;
 using NSubstitute;
 using VariableCompensation.Application.Abstractions.Persistence;
+using VariableCompensation.Application.Analytics.Models;
 using VariableCompensation.Application.Analytics.Queries;
 using VariableCompensation.Application.Hr.Services;
 using VariableCompensation.Domain;
@@ -89,17 +90,19 @@ public class GetEvaluatorAnalyticsQueryHandlerTests
     }
 
     [Fact]
-    public async Task Handle_ComparesYearsByShareOfTheirOwnEvaluations()
+    public async Task Handle_SplitsTheComparisonByStatus()
     {
-        // A full previous year (40 evaluations) against two quarters of this year (20): as counts every bar of this
-        // year would look half as tall, as shares the split is the same.
         this.userService.Roles = [RoleCodes.Admin];
         this.employeeRepository.FindByIdAsync(SupervisedEvaluatorId, Arg.Any<CancellationToken>())
             .Returns(new Employee { Id = SupervisedEvaluatorId, FirstName = "Ana", LastName = "Anić" });
         this.analyticsRepository.GetDescriptiveRatingCountsByEvaluatorAsync(SupervisedEvaluatorId, 2026, Arg.Any<CancellationToken>())
-            .Returns(Ratings(("GOOD", 15), ("EXCEEDS", 5)));
+            .Returns(
+            [
+                Rating(1, "GOOD", (EvaluationStatus.Approved, 10), (EvaluationStatus.Submitted, 5), (EvaluationStatus.Returned, 2)),
+                Rating(2, "EXCEEDS", (EvaluationStatus.UnderReview, 5)),
+            ]);
         this.analyticsRepository.GetDescriptiveRatingCountsByEvaluatorAsync(SupervisedEvaluatorId, 2025, Arg.Any<CancellationToken>())
-            .Returns(Ratings(("GOOD", 30), ("EXCEEDS", 10)));
+            .Returns([Rating(1, "GOOD", (EvaluationStatus.Approved, 30)), Rating(2, "EXCEEDS")]);
         this.descriptiveRatingRepository.GetRecommendedShareByCodeAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<string, decimal> { ["GOOD"] = 0.70m, ["EXCEEDS"] = 0.30m });
 
@@ -109,11 +112,23 @@ public class GetEvaluatorAnalyticsQueryHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         var good = result.Value.RatingComparison.Single(x => x.Code == "GOOD");
-        good.PreviousYearCount.Should().Be(30);
-        good.ThisYearCount.Should().Be(15);
-        good.PreviousYearPercentage.Should().Be(75m);
-        good.ThisYearPercentage.Should().Be(75m);
+        good.ThisYearCountsByStatus.Should().BeEquivalentTo(
+            [
+                new EvaluationStatusCountItem { Status = "Submitted", Count = 5 },
+                new EvaluationStatusCountItem { Status = "Approved", Count = 10 },
+                new EvaluationStatusCountItem { Status = "Returned", Count = 2 },
+            ],
+            options => options.WithStrictOrdering());
+        good.PreviousYearCountsByStatus.Should().BeEquivalentTo(
+            [new EvaluationStatusCountItem { Status = "Approved", Count = 30 }]);
         good.RecommendedPercentage.Should().Be(70m);
+        result.Value.RatingComparison.Single(x => x.Code == "EXCEEDS").PreviousYearCountsByStatus.Should().BeEmpty();
+
+        // The distribution of the year counts every sent evaluation; returned ones wait for the evaluator again.
+        result.Value.RatedEvaluationsThisYear.Should().Be(20);
+        var goodThisYear = result.Value.DistributionThisYear.Single(x => x.Code == "GOOD");
+        goodThisYear.Count.Should().Be(15);
+        goodThisYear.Percentage.Should().Be(75m);
     }
 
     [Fact]
@@ -149,8 +164,11 @@ public class GetEvaluatorAnalyticsQueryHandlerTests
     }
 
     private static IReadOnlyList<DescriptiveRatingCountRow> Ratings(params string[] codes) =>
-        Ratings(codes.Select(code => (code, 0)).ToArray());
+        codes.Select((code, i) => Rating(i + 1, code)).ToList();
 
-    private static IReadOnlyList<DescriptiveRatingCountRow> Ratings(params (string Code, int Count)[] ratings) =>
-        ratings.Select((r, i) => new DescriptiveRatingCountRow(i + 1, r.Code, r.Code, i + 1, r.Count)).ToList();
+    private static DescriptiveRatingCountRow Rating(
+        long id,
+        string code,
+        params (EvaluationStatus Status, int Count)[] counts) =>
+        new(id, code, code, (int)id, counts.ToDictionary(x => x.Status, x => x.Count));
 }

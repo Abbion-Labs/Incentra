@@ -273,12 +273,12 @@ public sealed class EvaluationRepository : IEvaluationRepository
             e => e.EmployeeId == employeeId && e.Status != EvaluationStatus.Approved,
             cancellationToken);
 
-    public async Task<IReadOnlyList<Evaluation>> GetForUpdateByEmployeeAsync(
+    public async Task<IReadOnlyList<Evaluation>> GetEditableForUpdateByEmployeeAsync(
         long employeeId,
-        EvaluationStatus status,
         CancellationToken cancellationToken) =>
         await this.context.Evaluations
-            .Where(e => e.EmployeeId == employeeId && e.Status == status)
+            .Where(e => e.EmployeeId == employeeId
+                && (e.Status == EvaluationStatus.Draft || e.Status == EvaluationStatus.Returned))
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<Evaluation>> GetUnapprovedForUpdateByEvaluatorAsync(

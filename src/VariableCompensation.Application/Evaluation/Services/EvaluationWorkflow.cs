@@ -7,7 +7,9 @@ namespace VariableCompensation.Application.Evaluation.Services;
 
 internal static class EvaluationWorkflow
 {
-    public static bool CanEdit(EvaluationStatus status) => status == EvaluationStatus.Draft;
+    /// <summary>The evaluator works on a draft, and on an evaluation the controller returned for revision.</summary>
+    public static bool CanEdit(EvaluationStatus status) =>
+        status is EvaluationStatus.Draft or EvaluationStatus.Returned;
 
     public static bool TryGetNextStatus(EvaluationStatus current, EvaluationWorkflowAction action, out EvaluationStatus next, out string? error)
     {
@@ -17,10 +19,11 @@ internal static class EvaluationWorkflow
         var allowed = (current, action) switch
         {
             (EvaluationStatus.Draft, EvaluationWorkflowAction.Submit) => EvaluationStatus.Submitted,
+            (EvaluationStatus.Returned, EvaluationWorkflowAction.Submit) => EvaluationStatus.Submitted,
             (EvaluationStatus.Submitted, EvaluationWorkflowAction.StartReview) => EvaluationStatus.UnderReview,
             (EvaluationStatus.UnderReview, EvaluationWorkflowAction.Approve) => EvaluationStatus.Approved,
-            (EvaluationStatus.Submitted, EvaluationWorkflowAction.ReturnForRevision) => EvaluationStatus.Draft,
-            (EvaluationStatus.UnderReview, EvaluationWorkflowAction.ReturnForRevision) => EvaluationStatus.Draft,
+            (EvaluationStatus.Submitted, EvaluationWorkflowAction.ReturnForRevision) => EvaluationStatus.Returned,
+            (EvaluationStatus.UnderReview, EvaluationWorkflowAction.ReturnForRevision) => EvaluationStatus.Returned,
             _ => (EvaluationStatus?)null
         };
 
@@ -87,7 +90,7 @@ internal static class EvaluationWorkflow
             case EvaluationStatus.Approved:
                 evaluation.ApprovedAt = DateTime.UtcNow;
                 break;
-            case EvaluationStatus.Draft when from is EvaluationStatus.Submitted or EvaluationStatus.UnderReview:
+            case EvaluationStatus.Returned:
                 evaluation.SubmittedAt = null;
                 evaluation.ReviewedAt = null;
                 evaluation.ApprovedAt = null;

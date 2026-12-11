@@ -159,12 +159,13 @@ public sealed class FakeEvaluationRepository : IEvaluationRepository
     public Task<bool> HasUnapprovedForEmployeeAsync(long employeeId, CancellationToken cancellationToken) =>
         Task.FromResult(this.store.Values.Any(e => e.EmployeeId == employeeId && e.Status != EvaluationStatus.Approved));
 
-    public Task<IReadOnlyList<EvaluationEntity>> GetForUpdateByEmployeeAsync(
+    public Task<IReadOnlyList<EvaluationEntity>> GetEditableForUpdateByEmployeeAsync(
         long employeeId,
-        EvaluationStatus status,
         CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<EvaluationEntity>>(
-            this.store.Values.Where(e => e.EmployeeId == employeeId && e.Status == status).ToList());
+            this.store.Values
+                .Where(e => e.EmployeeId == employeeId && e.Status is EvaluationStatus.Draft or EvaluationStatus.Returned)
+                .ToList());
 
     public Task<IReadOnlyList<EvaluationEntity>> GetUnapprovedForUpdateByEvaluatorAsync(
         long evaluatorEmployeeId,

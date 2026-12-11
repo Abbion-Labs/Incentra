@@ -188,8 +188,8 @@ export function AdminEmployees() {
   }
 
   /**
-   * Nacrti ocena prelaze na novog ocenjivača čim se sačuva, a poslate ocene tek
-   * kada ih kontrolor vrati na doradu. Admin to vidi pre čuvanja.
+   * Nacrti i vraćene ocene prelaze na novog ocenjivača čim se sačuva, a poslate
+   * ocene tek kada ih kontrolor vrati na doradu. Admin to vidi pre čuvanja.
    */
   async function confirmEvaluatorChange(employeeId: number): Promise<boolean> {
     const current = employees.find((e) => e.id === employeeId);
@@ -210,10 +210,12 @@ export function AdminEmployees() {
           `/api/evaluations?employeeId=${employeeId}&pageSize=1&${filter}`,
         )
       ).totalCount;
-    const [drafts, submitted] = await Promise.all([
+    const [draftCount, returnedCount, submitted] = await Promise.all([
       countEvaluations('status=Draft'),
+      countEvaluations('status=Returned'),
       countEvaluations('bucket=submitted'),
     ]);
+    const drafts = draftCount + returnedCount;
     if (drafts === 0 && submitted === 0) {
       return true;
     }

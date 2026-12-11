@@ -27,7 +27,7 @@ import {
 } from '../../utils/goalsPlanning';
 import { roleListPath } from '../../utils/evaluationApi';
 import { isStaleEvaluationError } from '../../utils/evaluationSave';
-import { previousQuarter } from '../../utils/status';
+import { isWithEvaluator, previousQuarter } from '../../utils/status';
 import { GoalsPlanningEmployeeCard } from './components/GoalsPlanningEmployeeCard';
 import { GoalsPlanningSidePanel } from './components/GoalsPlanningSidePanel';
 import { GoalsReadOnlyOverview } from './components/GoalsReadOnlyOverview';
@@ -92,8 +92,11 @@ export function GoalsPlanningPage() {
   const previousPlanRequest = useRef<Promise<PreviousPlanResult> | null>(null);
 
   const { activeRole } = useAuth();
-  // Nacrt menja samo ocenjivač; admin ga samo gleda.
-  const editable = evaluation?.status === 'Draft' && activeRole === 'EVALUATOR';
+  // Nacrt i vraćenu ocenu menja samo ocenjivač; admin ih samo gleda.
+  const editable =
+    evaluation != null &&
+    isWithEvaluator(evaluation.status) &&
+    activeRole === 'EVALUATOR';
   const goalsLocked = evaluation ? isGoalsPlanningComplete(evaluation) : false;
   const canEditPlanning = editable && !goalsLocked;
   const previous = evaluation

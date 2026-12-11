@@ -97,6 +97,7 @@
     "Submitted": "Poslato",
     "UnderReview": "U pregledu",
     "Approved": "Odobreno",
+    "Returned": "Vraćeno",
     "Rejected": "Odbijeno"
   },
   "roles": {
@@ -355,7 +356,7 @@
       "editEmployee": "Izmena zaposlenog",
       "addEmployee": "Dodaj zaposlenog",
       "educationLevel": "Stručna sprema",
-      "reassignConfirm": "Zaposleni dobija novog ocenjivača.\n\nNacrti ocena koji prelaze na novog ocenjivača: {drafts}\nPoslate ocene koje ostaju kod dosadašnjeg ocenjivača dok ih kontrolor ne vrati na doradu: {submitted}\n\nDa li želite da nastavite?",
+      "reassignConfirm": "Zaposleni dobija novog ocenjivača.\n\nNacrti i vraćene ocene koji prelaze na novog ocenjivača: {drafts}\nPoslate ocene koje ostaju kod dosadašnjeg ocenjivača dok ih kontrolor ne vrati na doradu: {submitted}\n\nDa li želite da nastavite?",
       "unlinkAccount": "Odveži nalog",
       "unlinkHint": "Nalog se odvezuje samo radi ispravke greške, i to tek kada nema uloge Zaposleni, Ocenjivač ni Kontrolor.",
       "unlinkOnSave": "Nalog će biti odvezan kada sačuvate izmene."
@@ -570,7 +571,9 @@
     "averageAndVarianceTitle": "Prosečna ocena i varijansa",
     "statsComparisonHint": "Prosek, medijana i varijansa za {year}. godinu u odnosu na sve godine.",
     "ratingComparisonTitle": "Poređenje raspodele ocena",
-    "ratingComparisonHint": "Udeo svake opisne ocene među ocenama {previousYear}. i {year}. godine, u poređenju sa preporučenom raspodelom. Procenti se mogu porediti i kad godine nemaju isti broj ocena; koliko ocena stoji iza njih piše u legendi i kad pređete mišem preko ocene.",
+    "ratingComparisonHint": "Udeo svake opisne ocene među ocenama {previousYear}. i {year}. godine, u poređenju sa preporučenom raspodelom. Dugmićima za status birate koje ocene ulaze u poređenje; može ih biti više. Procenti se mogu porediti i kad godine nemaju isti broj ocena; koliko ocena stoji iza njih piše u legendi i kad pređete mišem preko ocene.",
+    "statusFilterLabel": "Statusi ocena u poređenju",
+    "statusFilterKeepOne": "Bar jedan status mora ostati izabran.",
     "chartLegendAria": "Legenda grafikona",
     "ratingShareComparisonAria": "Poređenje udela opisnih ocena po godinama",
     "benchmarkAggregateAria": "Ukupni proseci ocena",

@@ -11,9 +11,15 @@ import { useElementWidth } from '../../../components/charts/useElementWidth';
 import { useIntl } from '../../../i18n';
 import { formatDescriptiveRatingLabel } from '../../../utils/descriptiveRating';
 import { formatPercent } from '../../../utils/formatLocale';
+import {
+  buildRatingShares,
+  type RatingShareRow,
+} from '../../../utils/ratingShares';
 
 interface RatingShareComparisonChartProps {
-  items: DescriptiveRatingComparisonItem[];
+  ratings: DescriptiveRatingComparisonItem[];
+  /** Statusi ocena koje ulaze u poređenje. */
+  statuses: readonly string[];
   previousYear: number;
   year: number;
 }
@@ -54,14 +60,14 @@ interface HoverState {
 }
 
 /**
- * Udeo opisne ocene među ocenama svake godine: prošla i ova godina kao
- * stubci (ova godina u brend plavoj, prošla svetlija), preporučeni udeo kao
- * linija-cilj, ista za obe godine. Procenti, a ne brojevi, jer godine nemaju
- * isti broj ocena (manje kvartala do sada, više ili manje ljudi); broj ocena
- * je u legendi i tooltipu, da se vidi koliko je uzorak mali.
+ * Udeo opisne ocene među ocenama izabranih statusa u svakoj godini: prošla i
+ * ova godina kao stubci (ova godina u brend plavoj, prošla svetlija),
+ * preporučeni udeo kao linija-cilj, ista za obe godine. Broj ocena je u
+ * legendi i tooltipu, da se vidi koliko je uzorak mali.
  */
 export function RatingShareComparisonChart({
-  items,
+  ratings,
+  statuses,
   previousYear,
   year,
 }: RatingShareComparisonChartProps) {
@@ -69,7 +75,13 @@ export function RatingShareComparisonChart({
   const { ref, width, nodeRef } = useElementWidth<HTMLDivElement>();
   const [hover, setHover] = useState<HoverState | null>(null);
 
-  const { maxValue, yTicks, previousTotal, currentTotal } = useMemo(() => {
+  const {
+    rows: items,
+    previousTotal,
+    currentTotal,
+  } = useMemo(() => buildRatingShares(ratings, statuses), [ratings, statuses]);
+
+  const { maxValue, yTicks } = useMemo(() => {
     const peak = items.reduce(
       (max, item) =>
         Math.max(
@@ -85,11 +97,6 @@ export function RatingShareComparisonChart({
     return {
       maxValue: intervals * step,
       yTicks: Array.from({ length: intervals + 1 }, (_, index) => index * step),
-      previousTotal: items.reduce(
-        (sum, item) => sum + item.previousYearCount,
-        0,
-      ),
-      currentTotal: items.reduce((sum, item) => sum + item.thisYearCount, 0),
     };
   }, [items]);
 
@@ -112,7 +119,7 @@ export function RatingShareComparisonChart({
       { id: 'charts.shareOfTotal' },
       { percent: formatShare(percentage), count, total },
     );
-  const ratingLabel = (item: DescriptiveRatingComparisonItem) =>
+  const ratingLabel = (item: RatingShareRow) =>
     formatDescriptiveRatingLabel(formatMessage, {
       code: item.code,
       name: item.name,

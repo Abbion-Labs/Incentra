@@ -30,12 +30,8 @@ public static class EvaluationBucketFilter
                 e.Status == EvaluationStatus.Draft &&
                 e.Goals.Any(goal => goal.Description != null && goal.Description.Trim() != string.Empty) &&
                 e.Conditions.Any(condition => condition.Description != null && condition.Description.Trim() != string.Empty) &&
-                e.Criteria.Any(criterion => criterion.Description != null && criterion.Description.Trim() != string.Empty) &&
-                (e.ControllerComment == null || e.ControllerComment.Trim() == string.Empty)),
-            "returned" => query.Where(e =>
-                e.Status == EvaluationStatus.Draft &&
-                e.ControllerComment != null &&
-                e.ControllerComment.Trim() != string.Empty),
+                e.Criteria.Any(criterion => criterion.Description != null && criterion.Description.Trim() != string.Empty)),
+            "returned" => query.Where(e => e.Status == EvaluationStatus.Returned),
             "submitted" or "pending" => query.Where(e =>
                 e.Status == EvaluationStatus.Submitted || e.Status == EvaluationStatus.UnderReview),
             "approved" => query.Where(e => e.Status == EvaluationStatus.Approved),
