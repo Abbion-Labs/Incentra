@@ -32,6 +32,7 @@ import {
 } from '../../utils/scoring';
 import { descriptiveRatingNameFromAverage } from '../../utils/descriptiveRating';
 import { isGoalsPlanningComplete } from '../../utils/goalsPlanning';
+import { isWithEvaluator } from '../../utils/status';
 import { measuresWithRatingComments } from '../../utils/measureRatingDefaults';
 import {
   fetchLatestEvaluation,
@@ -63,8 +64,11 @@ export function EvaluationEditorPage() {
   const [isDirty, setIsDirty] = useState(false);
 
   const { activeRole } = useAuth();
-  // Nacrt menja samo ocenjivač; admin ga samo gleda.
-  const editable = evaluation?.status === 'Draft' && activeRole === 'EVALUATOR';
+  // Nacrt i vraćenu ocenu menja samo ocenjivač; admin ih samo gleda.
+  const editable =
+    evaluation != null &&
+    isWithEvaluator(evaluation.status) &&
+    activeRole === 'EVALUATOR';
   // Ocenjivač bez kontrolora: poslata ocena je odmah odobrena.
   const approvesOnSubmit = evaluation?.controllerEmployeeId == null;
   const notRatedLevelId = findNotRatedLevelId(ratingLevels);

@@ -8,8 +8,8 @@ using VariableCompensation.Application.Evaluation.Services;
 using VariableCompensation.Application.Hr.EvaluatorSettings.Services;
 using VariableCompensation.Application.Hr.Models;
 using VariableCompensation.Domain;
-using VariableCompensation.Domain.Entities.Hr;
 using VariableCompensation.Domain.Enums;
+using VariableCompensation.Domain.Entities.Hr;
 
 namespace VariableCompensation.Application.Hr.Employees.Commands;
 
@@ -277,13 +277,14 @@ public sealed class UpdateEmployeeCommandHandler : IRequestHandler<UpdateEmploye
                 return Result.Failure<EmployeeResponse>(ErrorCodes.ControllerRatedByEvaluator);
             }
 
-            var drafts = await this.evaluationRepository.GetForUpdateByEmployeeAsync(
+            // Drafts and evaluations returned for revision go to the new evaluator; sent ones stay with the evaluator
+            // who wrote them until they are returned.
+            var editable = await this.evaluationRepository.GetEditableForUpdateByEmployeeAsync(
                 request.Id,
-                EvaluationStatus.Draft,
                 cancellationToken);
-            foreach (var draft in drafts)
+            foreach (var evaluation in editable)
             {
-                EvaluationReassignment.Assign(draft, newEvaluatorId, controllerId);
+                EvaluationReassignment.Assign(evaluation, newEvaluatorId, controllerId);
             }
         }
 

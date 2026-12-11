@@ -112,7 +112,7 @@ public sealed class GetEvaluatorAnalyticsQueryHandler
             previousYear,
             cancellationToken);
 
-        var ratedThisYear = thisYearCounts.Sum(x => x.Count);
+        var ratedThisYear = thisYearCounts.Sum(x => x.SentCount);
         var recommendedShareByCode = await this.descriptiveRatingRepository.GetRecommendedShareByCodeAsync(cancellationToken);
         var recommendedPercentages = BuildRecommendedPercentages(thisYearCounts, recommendedShareByCode);
 
@@ -122,13 +122,14 @@ public sealed class GetEvaluatorAnalyticsQueryHandler
                 DescriptiveRatingId = row.DescriptiveRatingId,
                 Code = row.Code,
                 Name = row.Name,
-                Count = row.Count,
-                Percentage = Percentage(row.Count, ratedThisYear),
+                Count = row.SentCount,
+                Percentage = Percentage(row.SentCount, ratedThisYear),
                 SortOrder = row.SortOrder,
             })
             .ToList();
 
-        // Counts by status: the chart compares the shares of the statuses the user picks, worked out in the browser.
+        // Counts by status, returned evaluations included: the chart compares the shares of the statuses the user
+        // picks, worked out in the browser.
         var previousLookup = previousYearCounts.ToDictionary(x => x.DescriptiveRatingId);
         var comparison = thisYearCounts
             .Select(row => new DescriptiveRatingComparisonItem

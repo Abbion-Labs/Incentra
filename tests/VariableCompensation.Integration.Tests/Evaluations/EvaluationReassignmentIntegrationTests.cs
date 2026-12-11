@@ -67,6 +67,16 @@ public class EvaluationReassignmentIntegrationTests
         (await this.AssignmentAsync(seed.DraftId)).Should().Be((seed.NewEvaluatorId, seed.OtherControllerId));
         (await this.AssignmentAsync(seed.SubmittedId)).Should().Be((seed.NewEvaluatorId, seed.OtherControllerId));
         (await this.AssignmentAsync(seed.ApprovedId)).Should().Be((TestEmployeeIds.Evaluator, TestEmployeeIds.Controller));
+
+        // Handed back to the first evaluator: the returned evaluation moves with the draft, as both wait for them.
+        var handBack = await admin.PutAsJsonAsync(
+            $"/api/employees/{seed.EmployeeId}",
+            EmployeeBody(seed, TestEmployeeIds.Evaluator, version: 1));
+        handBack.StatusCode.Should().Be(HttpStatusCode.OK, await handBack.Content.ReadAsStringAsync());
+
+        (await this.AssignmentAsync(seed.DraftId)).Should().Be((TestEmployeeIds.Evaluator, TestEmployeeIds.Controller));
+        (await this.AssignmentAsync(seed.SubmittedId)).Should().Be((TestEmployeeIds.Evaluator, TestEmployeeIds.Controller));
+        (await this.AssignmentAsync(seed.ApprovedId)).Should().Be((TestEmployeeIds.Evaluator, TestEmployeeIds.Controller));
     }
 
     [Fact]

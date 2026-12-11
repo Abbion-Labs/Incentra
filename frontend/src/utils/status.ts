@@ -15,8 +15,14 @@ export const statusLabelKey: Record<string, string> = {
   Submitted: 'status.Submitted',
   UnderReview: 'status.UnderReview',
   Approved: 'status.Approved',
+  Returned: 'status.Returned',
   Rejected: 'status.Rejected',
 };
+
+/** Ocena je kod ocenjivača: nacrt, ili je kontrolor vratio na doradu. */
+export function isWithEvaluator(status: string): boolean {
+  return status === 'Draft' || status === 'Returned';
+}
 
 export function roleLabel(role: string, formatMessage: FormatMessage): string {
   const key = roleLabelKey[role];

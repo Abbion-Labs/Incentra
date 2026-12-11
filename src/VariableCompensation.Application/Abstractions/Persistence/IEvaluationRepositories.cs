@@ -62,10 +62,12 @@ public interface IEvaluationRepository
     /// <summary>Whether the employee has an evaluation that is not approved yet.</summary>
     Task<bool> HasUnapprovedForEmployeeAsync(long employeeId, CancellationToken cancellationToken);
 
-    /// <summary>Tracked evaluations of the employee in <paramref name="status"/>, without their details.</summary>
-    Task<IReadOnlyList<EvaluationEntity>> GetForUpdateByEmployeeAsync(
+    /// <summary>
+    /// Tracked evaluations of the employee that the evaluator still works on (drafts and evaluations returned for
+    /// revision), without their details.
+    /// </summary>
+    Task<IReadOnlyList<EvaluationEntity>> GetEditableForUpdateByEmployeeAsync(
         long employeeId,
-        EvaluationStatus status,
         CancellationToken cancellationToken);
 
     /// <summary>Tracked evaluations rated by the evaluator that are not approved yet, without their details.</summary>

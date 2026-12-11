@@ -97,6 +97,7 @@
     "Submitted": "Submitted",
     "UnderReview": "Under review",
     "Approved": "Approved",
+    "Returned": "Returned",
     "Rejected": "Rejected"
   },
   "roles": {

@@ -15,10 +15,14 @@ public class EvaluationWorkflowTests
     [InlineData(EvaluationStatus.Draft, "Submit", true, EvaluationStatus.Submitted)]
     [InlineData(EvaluationStatus.Submitted, "StartReview", true, EvaluationStatus.UnderReview)]
     [InlineData(EvaluationStatus.UnderReview, "Approve", true, EvaluationStatus.Approved)]
-    [InlineData(EvaluationStatus.Submitted, "ReturnForRevision", true, EvaluationStatus.Draft)]
-    [InlineData(EvaluationStatus.UnderReview, "ReturnForRevision", true, EvaluationStatus.Draft)]
+    [InlineData(EvaluationStatus.Submitted, "ReturnForRevision", true, EvaluationStatus.Returned)]
+    [InlineData(EvaluationStatus.UnderReview, "ReturnForRevision", true, EvaluationStatus.Returned)]
+    [InlineData(EvaluationStatus.Returned, "Submit", true, EvaluationStatus.Submitted)]
     [InlineData(EvaluationStatus.Approved, "Submit", false, EvaluationStatus.Approved)]
     [InlineData(EvaluationStatus.Draft, "Approve", false, EvaluationStatus.Draft)]
+    [InlineData(EvaluationStatus.Returned, "Approve", false, EvaluationStatus.Returned)]
+    [InlineData(EvaluationStatus.Returned, "ReturnForRevision", false, EvaluationStatus.Returned)]
+    [InlineData(EvaluationStatus.Draft, "ReturnForRevision", false, EvaluationStatus.Draft)]
     public void TryGetNextStatus_ReturnsExpected(
         EvaluationStatus current,
         string actionName,
@@ -72,12 +76,16 @@ public class EvaluationWorkflowTests
         EvaluationWorkflowService.ApplyTransition(
             evaluation,
             EvaluationStatus.UnderReview,
-            EvaluationStatus.Draft,
+            EvaluationStatus.Returned,
             7,
             RoleCodes.Controller,
             "Dopuniti merila");
 
-        evaluation.Status.Should().Be(EvaluationStatus.Draft);
+        evaluation.Status.Should().Be(EvaluationStatus.Returned);
+        evaluation.StatusHistory.Should().ContainSingle(h =>
+            h.FromStatus == nameof(EvaluationStatus.UnderReview) &&
+            h.ToStatus == nameof(EvaluationStatus.Returned) &&
+            h.Comment == "Dopuniti merila");
         evaluation.SubmittedAt.Should().BeNull();
         evaluation.ReviewedAt.Should().BeNull();
         evaluation.ApprovedAt.Should().BeNull();
@@ -86,10 +94,28 @@ public class EvaluationWorkflowTests
     }
 
     [Fact]
-    public void CanEdit_OnlyDraft_ReturnsTrue()
+    public void ApplyTransition_SubmitAfterReturn_ClearsTheReturnCommentButKeepsTheReason()
+    {
+        var evaluation = new EvaluationBuilder().WithStatus(EvaluationStatus.Returned).Build();
+        evaluation.ControllerComment = "Dopuniti merila";
+        evaluation.RejectionReason = "Dopuniti merila";
+
+        EvaluationWorkflowService.ApplyTransition(
+            evaluation, EvaluationStatus.Returned, EvaluationStatus.Submitted, 42, RoleCodes.Evaluator, null);
+
+        evaluation.Status.Should().Be(EvaluationStatus.Submitted);
+        evaluation.SubmittedAt.Should().NotBeNull();
+        evaluation.ControllerComment.Should().BeNull();
+        evaluation.RejectionReason.Should().Be("Dopuniti merila");
+    }
+
+    [Fact]
+    public void CanEdit_OnlyWhileTheEvaluatorHasIt()
     {
         EvaluationWorkflowService.CanEdit(EvaluationStatus.Draft).Should().BeTrue();
+        EvaluationWorkflowService.CanEdit(EvaluationStatus.Returned).Should().BeTrue();
         EvaluationWorkflowService.CanEdit(EvaluationStatus.Submitted).Should().BeFalse();
+        EvaluationWorkflowService.CanEdit(EvaluationStatus.UnderReview).Should().BeFalse();
         EvaluationWorkflowService.CanEdit(EvaluationStatus.Approved).Should().BeFalse();
     }
 

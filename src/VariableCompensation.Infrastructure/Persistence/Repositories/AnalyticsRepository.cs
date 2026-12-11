@@ -66,7 +66,8 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
                 e.EvaluatorEmployeeId == evaluatorEmployeeId &&
                 e.OverallAverage != null &&
                 e.DescriptiveRatingId != null &&
-                e.Status != EvaluationStatus.Draft);
+                e.Status != EvaluationStatus.Draft &&
+                e.Status != EvaluationStatus.Returned);
 
         if (year is not null)
         {

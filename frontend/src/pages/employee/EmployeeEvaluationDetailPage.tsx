@@ -16,6 +16,7 @@ import { GoalsPlanningEmployeeCard } from '../evaluator/components/GoalsPlanning
 import { GoalsReadOnlyOverview } from '../evaluator/components/GoalsReadOnlyOverview';
 import { measuresWithRatingComments } from '../../utils/measureRatingDefaults';
 import { detailHasIncompleteRatings } from '../../utils/scoring';
+import { isWithEvaluator } from '../../utils/status';
 
 const noop = () => {};
 
@@ -44,8 +45,9 @@ export function EmployeeEvaluationDetailPage() {
     );
   }
 
-  // Dok je ocena nacrt, zaposleni vidi samo plan; ocene vidi tek kad je poslata.
-  const ratingsVisible = evaluation.status !== 'Draft';
+  // Dok je ocena kod ocenjivača, zaposleni vidi samo plan; ocene vidi tek kad
+  // je poslata.
+  const ratingsVisible = !isWithEvaluator(evaluation.status);
   const conditionsFulfilled = evaluation.conditionsFulfilled !== false;
 
   return (

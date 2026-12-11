@@ -18,8 +18,8 @@ public interface IAnalyticsRepository
 }
 
 /// <summary>
-/// The evaluations of one year that got a descriptive rating, counted by status; statuses without any evaluation
-/// are left out.
+/// The evaluations of one year that got a descriptive rating, counted by status; drafts and statuses without any
+/// evaluation are left out.
 /// </summary>
 public sealed record DescriptiveRatingCountRow(
     long DescriptiveRatingId,
@@ -28,5 +28,11 @@ public sealed record DescriptiveRatingCountRow(
     int SortOrder,
     IReadOnlyDictionary<EvaluationStatus, int> CountByStatus)
 {
-    public int Count => this.CountByStatus.Values.Sum();
+    /// <summary>
+    /// The evaluations sent with this rating. One returned for revision is back with the evaluator, who may still
+    /// change the rating, so it does not count until it is sent again.
+    /// </summary>
+    public int SentCount => this.CountByStatus
+        .Where(x => x.Key != EvaluationStatus.Returned)
+        .Sum(x => x.Value);
 }

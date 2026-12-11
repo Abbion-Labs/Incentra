@@ -98,7 +98,7 @@ public class GetEvaluatorAnalyticsQueryHandlerTests
         this.analyticsRepository.GetDescriptiveRatingCountsByEvaluatorAsync(SupervisedEvaluatorId, 2026, Arg.Any<CancellationToken>())
             .Returns(
             [
-                Rating(1, "GOOD", (EvaluationStatus.Approved, 10), (EvaluationStatus.Submitted, 5)),
+                Rating(1, "GOOD", (EvaluationStatus.Approved, 10), (EvaluationStatus.Submitted, 5), (EvaluationStatus.Returned, 2)),
                 Rating(2, "EXCEEDS", (EvaluationStatus.UnderReview, 5)),
             ]);
         this.analyticsRepository.GetDescriptiveRatingCountsByEvaluatorAsync(SupervisedEvaluatorId, 2025, Arg.Any<CancellationToken>())
@@ -116,6 +116,7 @@ public class GetEvaluatorAnalyticsQueryHandlerTests
             [
                 new EvaluationStatusCountItem { Status = "Submitted", Count = 5 },
                 new EvaluationStatusCountItem { Status = "Approved", Count = 10 },
+                new EvaluationStatusCountItem { Status = "Returned", Count = 2 },
             ],
             options => options.WithStrictOrdering());
         good.PreviousYearCountsByStatus.Should().BeEquivalentTo(
@@ -123,7 +124,7 @@ public class GetEvaluatorAnalyticsQueryHandlerTests
         good.RecommendedPercentage.Should().Be(70m);
         result.Value.RatingComparison.Single(x => x.Code == "EXCEEDS").PreviousYearCountsByStatus.Should().BeEmpty();
 
-        // The distribution of the year still counts every status.
+        // The distribution of the year counts every sent evaluation; returned ones wait for the evaluator again.
         result.Value.RatedEvaluationsThisYear.Should().Be(20);
         var goodThisYear = result.Value.DistributionThisYear.Single(x => x.Code == "GOOD");
         goodThisYear.Count.Should().Be(15);

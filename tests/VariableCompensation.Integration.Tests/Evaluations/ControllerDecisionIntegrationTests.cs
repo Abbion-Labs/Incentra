@@ -57,8 +57,8 @@ public class ControllerDecisionIntegrationTests
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         var returned = await response.Content.ReadFromJsonAsync<JsonElement>();
-        returned.GetProperty("status").GetString().Should().Be("Draft");
-        (await LatestStepsAsync(controller, id, 2)).Should().Equal("UnderReview>Draft", "Submitted>UnderReview");
+        returned.GetProperty("status").GetString().Should().Be("Returned");
+        (await LatestStepsAsync(controller, id, 2)).Should().Equal("UnderReview>Returned", "Submitted>UnderReview");
     }
 
     [Fact]

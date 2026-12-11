@@ -14,7 +14,7 @@ namespace VariableCompensation.Application.Tests.Evaluation.Handlers;
 public class ReturnEvaluationForRevisionCommandHandlerTests
 {
     [Fact]
-    public async Task Handle_Submitted_ReturnsToDraft()
+    public async Task Handle_Submitted_MarksItReturned()
     {
         var repository = new FakeEvaluationRepository();
         repository.Seed(new EvaluationBuilder()
@@ -38,7 +38,7 @@ public class ReturnEvaluationForRevisionCommandHandlerTests
             CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Status.Should().Be(nameof(EvaluationStatus.Draft));
+        result.Value.Status.Should().Be(nameof(EvaluationStatus.Returned));
         repository.Store[1].ControllerComment.Should().Be("Dopuniti merila");
     }
 
@@ -90,7 +90,7 @@ public class ReturnEvaluationForRevisionCommandHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         var stored = repository.Store[1];
-        stored.Status.Should().Be(EvaluationStatus.Draft);
+        stored.Status.Should().Be(EvaluationStatus.Returned);
         stored.EvaluatorEmployeeId.Should().Be(7);
         stored.ControllerEmployeeId.Should().Be(3);
     }
@@ -115,7 +115,7 @@ public class ReturnEvaluationForRevisionCommandHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         repository.Store[1].EvaluatorEmployeeId.Should().Be(2);
-        // Two status changes, into review and back to draft, and no third one for a reassignment.
+        // Two status changes, into review and returned, and no third one for a reassignment.
         repository.Store[1].Version.Should().Be(3);
     }
 
