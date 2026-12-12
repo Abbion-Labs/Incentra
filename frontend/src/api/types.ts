@@ -111,6 +111,64 @@ export interface EvaluationStatusHistoryEntry {
   changedAt: string;
 }
 
+/** Ocena stavke u istoriji; vrednost 0 znači da stavka još nije ocenjena. */
+export interface EvaluationContentRating {
+  value: number;
+  label: string;
+}
+
+/** Sve što ocenjivač unosi u ocenu, kako je zapisano u istoriji. */
+export interface EvaluationContent {
+  conversationAt: string | null;
+  evaluatorComment: string | null;
+  conditionsFulfilled: boolean;
+  conditionsNotMetComment: string | null;
+  goals: Array<{
+    description: string;
+    weight: number | null;
+    rating: EvaluationContentRating;
+    comment: string | null;
+  }>;
+  conditions: string[];
+  criteria: string[];
+  measures: Array<{
+    measureTypeId: number;
+    code: string;
+    name: string;
+    rating: EvaluationContentRating;
+    comment: string | null;
+  }>;
+  training: {
+    trainingDescription: string | null;
+    knowledgeDescription: string | null;
+    developmentDescription: string | null;
+    evaluatorComment: string | null;
+  };
+  goalsAverage: number | null;
+  measuresAverage: number | null;
+  overallAverage: number | null;
+  descriptiveRatingName: string | null;
+}
+
+/** Jedna verzija ocene, samo za čitanje. */
+/** Kada je ocena kreirana i sve njene sačuvane verzije, najnovija prva. */
+export interface EvaluationHistory {
+  createdAt: string;
+  versions: EvaluationSnapshot[];
+}
+
+export interface EvaluationSnapshot {
+  id: number;
+  /** Redni broj verzije, od 1. */
+  number: number;
+  savedAt: string;
+  savedByName: string | null;
+  status: string;
+  /** Šta se sa ocenom dešavalo dok je imala ovaj sadržaj, od najstarijeg. */
+  statusChanges: EvaluationStatusHistoryEntry[];
+  content: EvaluationContent;
+}
+
 export interface EvaluationGoal {
   id: number;
   description: string;

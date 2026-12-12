@@ -96,6 +96,27 @@ public sealed class EvaluationAccessService
         evaluation.EmployeeId == await this.currentEmployeeContext.GetEmployeeIdAsync(cancellationToken);
 
     /// <summary>
+    /// Earlier versions are for those who rate, review or administer. They hold ratings the evaluator was still
+    /// working on, so the rated employee does not read them in any role.
+    /// </summary>
+    public async Task<Result> EnsureCanViewHistoryAsync(EvaluationEntity evaluation, CancellationToken cancellationToken)
+    {
+        if (!this.currentUserService.IsAdmin &&
+            !this.currentUserService.IsInRole(RoleCodes.Evaluator) &&
+            !this.currentUserService.IsInRole(RoleCodes.Controller))
+        {
+            return Result.Failure(ErrorCodes.EvaluationAccessDenied);
+        }
+
+        if (evaluation.EmployeeId == await this.currentEmployeeContext.GetEmployeeIdAsync(cancellationToken))
+        {
+            return Result.Failure(ErrorCodes.EvaluationAccessDenied);
+        }
+
+        return await this.EnsureCanViewAsync(evaluation, cancellationToken);
+    }
+
+    /// <summary>
     /// Only the assigned evaluator works on a draft. An administrator can look at evaluations but takes no part
     /// in rating or reviewing them.
     /// </summary>

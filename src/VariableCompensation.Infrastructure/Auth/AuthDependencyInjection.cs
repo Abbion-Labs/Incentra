@@ -42,6 +42,7 @@ public static class AuthDependencyInjection
         services.AddScoped<IEducationLevelRepository, EducationLevelRepository>();
         services.AddScoped<IEmployeeRepository, EmployeeRepository>();
         services.AddScoped<IEvaluationRepository, EvaluationRepository>();
+        services.AddScoped<IEvaluationSnapshotReader, EvaluationSnapshotReader>();
         services.AddScoped<IEvaluationLookupRepository, EvaluationLookupRepository>();
         services.AddScoped<IDescriptiveRatingRepository, DescriptiveRatingRepository>();
         services.AddScoped<IAnalyticsRepository, AnalyticsRepository>();

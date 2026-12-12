@@ -12,16 +12,29 @@ namespace VariableCompensation.Infrastructure.Persistence.Repositories;
 public sealed class EvaluationRepository : IEvaluationRepository
 {
     private readonly AppDbContext context;
+    private readonly EvaluationSnapshotRecorder snapshots;
 
-    public EvaluationRepository(AppDbContext context) => this.context = context;
+    public EvaluationRepository(AppDbContext context)
+    {
+        this.context = context;
+        this.snapshots = new EvaluationSnapshotRecorder(context);
+    }
 
     public Task<Evaluation?> FindByIdAsync(long id, CancellationToken cancellationToken) =>
         IncludeDetails(this.context.Evaluations.AsNoTracking())
             .FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
 
-    public Task<Evaluation?> FindByIdForUpdateAsync(long id, CancellationToken cancellationToken) =>
-        IncludeDetails(this.context.Evaluations)
+    public async Task<Evaluation?> FindByIdForUpdateAsync(long id, CancellationToken cancellationToken)
+    {
+        var evaluation = await IncludeDetails(this.context.Evaluations)
             .FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
+        if (evaluation is not null)
+        {
+            this.snapshots.Watch(evaluation);
+        }
+
+        return evaluation;
+    }
 
     public async Task<IReadOnlyList<EvaluationStatusHistory>> GetStatusHistoryAsync(
         long evaluationId,
@@ -291,8 +304,11 @@ public sealed class EvaluationRepository : IEvaluationRepository
     public async Task AddAsync(Evaluation entity, CancellationToken cancellationToken) =>
         await this.context.Evaluations.AddAsync(entity, cancellationToken);
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken) =>
-        this.context.SaveChangesAsync(cancellationToken);
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        await this.snapshots.AddSnapshotsAsync(cancellationToken);
+        await this.context.SaveChangesAsync(cancellationToken);
+    }
 
     private static IQueryable<Evaluation> IncludeDetails(IQueryable<Evaluation> query) =>
         query

@@ -298,6 +298,15 @@
     "statusHistoryEmpty": "No status changes recorded.",
     "statusHistoryTransition": "{from} → {to}",
     "statusHistoryInitial": "Created — {status}",
+    "history": {
+      "title": "Change history",
+      "versions": "Versions",
+      "created": "Evaluation created",
+      "version": "Version {number}",
+      "latestTag": "Latest",
+      "statusHint": "What happened to the evaluation while it had this content.",
+      "goal": "Goal {index}"
+    },
     "planning": {
       "goalsHint": "What the employee should achieve this quarter. Goal weights add up to 100%, each at least {min}%.",
       "conditionsHint": "What the employee needs to be given to be able to reach the goals.",

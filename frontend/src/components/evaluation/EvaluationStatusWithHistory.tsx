@@ -12,16 +12,12 @@ import type { EvaluationSummary } from '../../api/types';
 import { useIntl } from '../../i18n';
 import { useEvaluationStatusHistory, useToast } from '../../hooks';
 import { isReturnedEvaluation } from '../../utils/evaluationBuckets';
+import { isHoverCapable } from '../../utils/hoverCapable';
 import { EvaluationStatusHistoryPanel } from './EvaluationStatusHistoryPanel';
 
 const POPOVER_WIDTH = 320;
 const VIEWPORT_PADDING = 8;
 const POPOVER_GAP = 6;
-
-function isHoverCapable(): boolean {
-  if (typeof window === 'undefined') return true;
-  return window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-}
 
 interface EvaluationStatusWithHistoryProps {
   evaluationId: number;

@@ -14,6 +14,7 @@ import { AppLayout } from '../../components/AppLayout';
 import { useAuth } from '../../auth/AuthContext';
 import { useEmployee, useEvaluation, useLookups, useToast } from '../../hooks';
 import { useIntl } from '../../i18n';
+import { EvaluationHistoryButton } from '../evaluator/components/EvaluationHistoryButton';
 import { GoalsPlanningEmployeeCard } from '../evaluator/components/GoalsPlanningEmployeeCard';
 import {
   EvaluationScoresSummary,
@@ -174,10 +175,13 @@ export function ControllerReviewPage() {
           showStatusHistory
           employeeAnalyticsPath={`/controller/employees/${evaluation.employeeId}`}
           ratingAside={
-            <EvaluationStatusSummary
-              evaluation={evaluation}
-              showStatusHistory
-            />
+            <>
+              <EvaluationStatusSummary
+                evaluation={evaluation}
+                showStatusHistory
+              />
+              <EvaluationHistoryButton evaluation={evaluation} />
+            </>
           }
           footer={
             isAwaitingReview && evaluation.rejectionReason ? (

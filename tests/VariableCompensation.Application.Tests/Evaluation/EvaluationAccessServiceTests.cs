@@ -182,6 +182,52 @@ public class EvaluationAccessServiceTests
         result.Error.Should().Be(ErrorCodes.ControllerOnlyOwnAssigned);
     }
 
+    [Theory]
+    [InlineData(RoleCodes.Evaluator, 2)]
+    [InlineData(RoleCodes.Controller, 3)]
+    [InlineData(RoleCodes.Admin, null)]
+    public async Task EnsureCanViewHistoryAsync_ThoseWhoRateReviewOrAdminister_Succeeds(string role, int? employeeId)
+    {
+        this.userService.Roles = [role];
+        this.employeeContext.EmployeeId = employeeId;
+        var evaluation = new EvaluationBuilder().WithEmployee(10).WithEvaluator(2).WithController(3).Build();
+
+        var result = await this.service.EnsureCanViewHistoryAsync(evaluation, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(RoleCodes.Employee)]
+    [InlineData(RoleCodes.Evaluator)]
+    [InlineData(RoleCodes.Controller)]
+    [InlineData(RoleCodes.Admin)]
+    public async Task EnsureCanViewHistoryAsync_RatedEmployee_FailsInEveryRole(string role)
+    {
+        this.userService.Roles = [role];
+        this.employeeContext.EmployeeId = 10;
+        var evaluation = new EvaluationBuilder().WithEmployee(10).Build();
+
+        var result = await this.service.EnsureCanViewHistoryAsync(evaluation, CancellationToken.None);
+
+        result.Error.Should().Be(ErrorCodes.EvaluationAccessDenied);
+    }
+
+    [Theory]
+    [InlineData(RoleCodes.Payroll, 2)]
+    [InlineData(RoleCodes.Employee, 2)]
+    [InlineData(RoleCodes.Evaluator, 99)]
+    public async Task EnsureCanViewHistoryAsync_EveryoneElse_Fails(string role, int employeeId)
+    {
+        this.userService.Roles = [role];
+        this.employeeContext.EmployeeId = employeeId;
+        var evaluation = new EvaluationBuilder().WithEmployee(10).WithEvaluator(2).WithController(3).Build();
+
+        var result = await this.service.EnsureCanViewHistoryAsync(evaluation, CancellationToken.None);
+
+        result.Error.Should().Be(ErrorCodes.EvaluationAccessDenied);
+    }
+
     [Fact]
     public async Task EnsureCanViewAsync_UserWithoutEmployee_Fails()
     {

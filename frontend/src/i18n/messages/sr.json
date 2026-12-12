@@ -298,6 +298,15 @@
     "statusHistoryEmpty": "Nema zabeleženih promena statusa.",
     "statusHistoryTransition": "{from} → {to}",
     "statusHistoryInitial": "Kreirano — {status}",
+    "history": {
+      "title": "Istorija izmena",
+      "versions": "Verzije",
+      "created": "Ocena kreirana",
+      "version": "Verzija {number}",
+      "latestTag": "Poslednja",
+      "statusHint": "Šta se sa ocenom dešavalo dok je imala ovaj sadržaj.",
+      "goal": "Cilj {index}"
+    },
     "planning": {
       "goalsHint": "Šta zaposleni treba da ostvari u ovom kvartalu. Težine ciljeva zajedno daju 100%, a svaka je najmanje {min}%.",
       "conditionsHint": "Šta zaposlenom mora biti obezbeđeno da bi mogao da ostvari ciljeve.",

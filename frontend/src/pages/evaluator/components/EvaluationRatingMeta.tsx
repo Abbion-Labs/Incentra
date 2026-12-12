@@ -72,7 +72,16 @@ export function EvaluationScoresSummary({
   liveDescriptiveRatingName,
   liveGoalsAverage,
   liveMeasuresAverage,
-}: EvaluationRatingMetaProps) {
+}: Omit<EvaluationRatingMetaProps, 'evaluation'> & {
+  evaluation: Pick<
+    EvaluationDetail,
+    | 'goalsAverage'
+    | 'measuresAverage'
+    | 'overallAverage'
+    | 'descriptiveRatingName'
+    | 'descriptiveRatingId'
+  >;
+}) {
   const { formatMessage } = useIntl();
   const overallAverage = liveOverallAverage ?? evaluation.overallAverage;
   const goalsAverage =

@@ -71,6 +71,15 @@ public sealed class EvaluationsController : ControllerBase
         return this.Ok(result);
     }
 
+    /// <summary>When it was created and its earlier versions. Nothing can change them, this only reads them.</summary>
+    [HttpGet("{id:long}/snapshots")]
+    [Authorize(Roles = "ADMIN,EVALUATOR,CONTROLLER")]
+    public async Task<IActionResult> GetSnapshots(long id, CancellationToken cancellationToken)
+    {
+        var result = await this.mediator.Send(new GetEvaluationSnapshotsQuery(id), cancellationToken);
+        return result is null ? this.NotFound() : this.Ok(result);
+    }
+
     [HttpPost]
     [Authorize(Roles = "EVALUATOR")]
     public async Task<IActionResult> Create([FromBody] CreateEvaluationRequest request, CancellationToken cancellationToken)
