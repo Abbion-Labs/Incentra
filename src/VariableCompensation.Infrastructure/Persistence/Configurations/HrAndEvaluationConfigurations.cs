@@ -125,3 +125,16 @@ internal sealed class EvaluationStatusHistoryConfiguration : IEntityTypeConfigur
         builder.HasOne(x => x.Evaluation).WithMany(x => x.StatusHistory).HasForeignKey(x => x.EvaluationId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+internal sealed class EvaluationSnapshotConfiguration : IEntityTypeConfiguration<EvaluationSnapshot>
+{
+    public void Configure(EntityTypeBuilder<EvaluationSnapshot> builder)
+    {
+        builder.ToTable("evaluation_snapshots");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Status).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.Content).HasColumnType("jsonb").IsRequired();
+        builder.HasIndex(x => new { x.EvaluationId, x.SavedAt });
+        builder.HasOne<Evaluation>().WithMany().HasForeignKey(x => x.EvaluationId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

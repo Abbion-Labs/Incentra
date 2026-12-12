@@ -1,9 +1,9 @@
 import { vi } from 'vitest';
 
-/** jsdom nema `window.matchMedia`; komponente koje ga koriste dobijaju „ne poklapa se“. */
-export function stubMatchMedia() {
+/** jsdom nema `window.matchMedia`; komponente koje ga koriste dobijaju „ne poklapa se“, ili `matches`. */
+export function stubMatchMedia(matches = false) {
   vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: false,
+    matches,
     media: query,
     onchange: null,
     addEventListener: () => undefined,

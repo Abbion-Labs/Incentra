@@ -22,6 +22,7 @@ import {
   EvaluationStatusSummary,
   EvaluationScoresSummary,
 } from './components/EvaluationRatingMeta';
+import { EvaluationHistoryButton } from './components/EvaluationHistoryButton';
 import { GoalsPlanningEmployeeCard } from './components/GoalsPlanningEmployeeCard';
 import {
   findNotRatedLevelId,
@@ -433,10 +434,13 @@ export function EvaluationEditorPage() {
           employeeAnalyticsPath={`/evaluator/employees/${evaluation.employeeId}`}
           showStatusHistory
           ratingAside={
-            <EvaluationStatusSummary
-              evaluation={evaluation}
-              showStatusHistory
-            />
+            <>
+              <EvaluationStatusSummary
+                evaluation={evaluation}
+                showStatusHistory
+              />
+              <EvaluationHistoryButton evaluation={evaluation} />
+            </>
           }
           footer={
             evaluation.controllerComment ? (

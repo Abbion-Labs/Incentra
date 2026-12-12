@@ -223,6 +223,7 @@ Workflow statusa: `Draft` → `Submitted` → `UnderReview` → `Approved` (ili 
 - `GET /api/evaluations` — paginacija (`?page&pageSize&year&quarter&status&employeeId&evaluatorEmployeeId&organizationUnitId`)
 - `GET /api/evaluations/{id}`
 - `GET /api/evaluations/{id}/status-history`
+- `GET /api/evaluations/{id}/snapshots` — ADMIN, EVALUATOR, CONTROLLER; kada je ocena kreirana (`createdAt`) i sve njene sačuvane verzije (`versions`), najnovija prva (samo čitanje)
 - `POST /api/evaluations` — EVALUATOR
 - `PUT /api/evaluations/{id}` — izmena draft-a (version obavezan)
 - `PUT /api/evaluations/{id}/goals` — zamena ciljeva dok plan nije postavljen; posle toga samo ocena i komentar postojećih ciljeva (po `id`)
@@ -236,6 +237,8 @@ Workflow statusa: `Draft` → `Submitted` → `UnderReview` → `Approved` (ili 
 - `POST /api/evaluations/{id}/return-for-revision` — CONTROLLER
 
 Svaka izmena zahteva `version` za optimističko zaključavanje. Prosek se računa automatski pri čuvanju ciljeva/merila i pri submit-u.
+
+Svako čuvanje koje menja sadržaj ocene upisuje celu ocenu kao novu verziju u tabelu `evaluation_snapshots`, u istoj transakciji. Čuvanje bez izmena i promena statusa ne prave verziju. Ocena koja je nastala pre uvođenja istorije dobija prvu verziju pri prvoj sledećoj izmeni: to je njeno stanje pre te izmene. Verzije služe **samo za uvid**: proseci, liste, analitika i obračun ih ne čitaju (to čuva `EvaluationHistoryTests`), a baza odbija njihovu izmenu i brisanje, osim zajedno sa celom ocenom.
 
 ## Evaluator settings i RBAC (Faza 6)
 

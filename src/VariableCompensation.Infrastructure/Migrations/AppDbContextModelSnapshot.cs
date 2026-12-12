@@ -495,6 +495,39 @@ namespace VariableCompensation.Infrastructure.Migrations
                     b.ToTable("evaluation_measures", (string)null);
                 });
 
+            modelBuilder.Entity("VariableCompensation.Domain.Entities.Evaluation.EvaluationSnapshot", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<long>("EvaluationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long?>("SavedByUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EvaluationId", "SavedAt");
+
+                    b.ToTable("evaluation_snapshots", (string)null);
+                });
+
             modelBuilder.Entity("VariableCompensation.Domain.Entities.Evaluation.EvaluationStatusHistory", b =>
                 {
                     b.Property<long>("Id")
@@ -1255,6 +1288,15 @@ namespace VariableCompensation.Infrastructure.Migrations
                     b.Navigation("MeasureType");
 
                     b.Navigation("RatingLevel");
+                });
+
+            modelBuilder.Entity("VariableCompensation.Domain.Entities.Evaluation.EvaluationSnapshot", b =>
+                {
+                    b.HasOne("VariableCompensation.Domain.Entities.Evaluation.Evaluation", null)
+                        .WithMany()
+                        .HasForeignKey("EvaluationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("VariableCompensation.Domain.Entities.Evaluation.EvaluationStatusHistory", b =>
